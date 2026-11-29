@@ -84,11 +84,7 @@ pub fn init() {
     if !FRENCH_ENABLED {
         return;
     }
-    let dir = std::env::current_exe()
-        .ok()
-        .and_then(|exe| locale_dir_for(&exe))
-        .unwrap_or_else(|| PathBuf::from("/usr/share/locale"));
-    init_at(&dir);
+    init_at(&locale_dir(std::env::current_exe().ok().as_deref()));
 }
 
 /// Binds [`DOMAIN`] to the catalogs under `dir` and makes it the default
@@ -104,6 +100,13 @@ pub fn init_at(dir: &Path) {
 /// `<prefix>/share/locale` for a binary at `<prefix>/bin/<name>`.
 fn locale_dir_for(exe: &Path) -> Option<PathBuf> {
     Some(exe.parent()?.parent()?.join("share/locale"))
+}
+
+/// Where [`init`] binds the catalogs: beside the binary, or the system's
+/// `/usr/share/locale` when the binary's own place is unknown.
+fn locale_dir(exe: Option<&Path>) -> PathBuf {
+    exe.and_then(locale_dir_for)
+        .unwrap_or_else(|| PathBuf::from("/usr/share/locale"))
 }
 
 /// The translation of `msgid` under the key `context`, or `msgid` itself, as
@@ -172,6 +175,14 @@ mod tests {
             Some(PathBuf::from("/usr/share/locale"))
         );
         assert_eq!(locale_dir_for(Path::new("/")), None);
+        assert_eq!(
+            locale_dir(Some(Path::new("/app/bin/district-ai"))),
+            PathBuf::from("/app/share/locale")
+        );
+        // The binary's place unknown, or not under a prefix: the system's.
+        for exe in [None, Some(Path::new("/"))] {
+            assert_eq!(locale_dir(exe), PathBuf::from("/usr/share/locale"));
+        }
     }
 
     /// Without a catalog for the language, the English text comes back.
@@ -208,6 +219,17 @@ mod tests {
         init();
         report_disagreement();
         assert_eq!(pgettext("no.such_key", "No such string"), "No such string");
+    }
+
+    /// The core writing in French while gettext has chosen no catalog (no
+    /// test sets the process's locale) is a disagreement, and start-up says
+    /// so on standard error. Without the feature nothing is checked.
+    #[test]
+    fn a_disagreement_at_start_up_is_reported() {
+        district_core::l10n::with_locale(Locale::FrCa, || {
+            assert_eq!(lang(), Locale::FrCa);
+            report_disagreement();
+        });
     }
 
     /// Without the feature nothing French is chosen, whatever the desktop
@@ -369,12 +391,14 @@ mod templates {
                 Some("yes"),
                 "{file}: not translatable: {tag}{text}"
             );
-            let key = attribute(&tag, "context")
-                .unwrap_or_else(|| panic!("{file}: no context: {tag}{text}"));
-            let english = catalog
-                .get(key)
-                .unwrap_or_else(|| panic!("{file}: {key} is not in the catalog"));
-            assert_eq!(*english, text, "{file}: {key}");
+            let key = attribute(&tag, "context");
+            assert!(key.is_some(), "{file}: no context: {tag}{text}");
+            let key = key.unwrap_or_default();
+            assert_eq!(
+                catalog.get(key),
+                Some(&text),
+                "{file}: {key} is not in the catalog with this English"
+            );
         }
     }
 
@@ -384,7 +408,11 @@ mod templates {
             unescape("a &amp; b &lt;i&gt; &#8217; &#x2019;"),
             "a & b <i> \u{2019} \u{2019}"
         );
+        assert_eq!(unescape("&quot;a&apos;"), "\"a'");
         assert_eq!(po_text(r#""say \"hi\"\n""#), "say \"hi\"\n");
+        assert_eq!(po_text(r#""a\tb\rc""#), "a\tb\rc");
+        // A backslash with nothing after it is dropped.
+        assert_eq!(po_text(r#""end\""#), "end");
         let tag = r#"<property name="label" translatable="yes" context="a.b">"#;
         assert_eq!(attribute(tag, "context"), Some("a.b"));
         assert_eq!(attribute(tag, "comments"), None);

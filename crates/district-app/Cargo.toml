@@ -101,10 +101,14 @@ tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time"] }
 glib-build-tools = { workspace = true }
 
 [dev-dependencies]
+# Test only: src/store.rs tests the secret store over oo7's file backend in a
+# temporary directory, as district-desktop's tests do.
+oo7 = { workspace = true }
 # Test only: the smoke test answers the app's effects with the recorded server
 # responses under the core's contracts/, found with `cargo metadata` and read
 # as JSON (tests/contracts/).
 serde = { workspace = true }
+tempfile = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread", "sync", "time"] }
 
 [lints]

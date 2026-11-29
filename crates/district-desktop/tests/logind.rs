@@ -307,3 +307,63 @@ async fn child_system_bus() {
     let logind = Logind::system().await.expect("the private bus's logind");
     logind.hold().await.expect("an inhibitor");
 }
+
+/// No system bus where the environment says it is: an error, not a wait.
+/// Run in a child, like the test above, so the variable is set for it alone.
+#[tokio::test(flavor = "multi_thread")]
+async fn no_system_bus_is_an_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut child = Command::new(std::env::current_exe().unwrap());
+    child
+        .args([
+            "child_no_system_bus",
+            "--exact",
+            "--ignored",
+            "--nocapture",
+            "--test-threads=1",
+        ])
+        .env(CHILD, "no-system-bus")
+        .env(
+            "DBUS_SYSTEM_BUS_ADDRESS",
+            format!("unix:path={}", dir.path().join("no-bus").display()),
+        );
+    let output = tokio::task::spawn_blocking(move || child.output().expect("the child starts"))
+        .await
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && stdout.contains("1 passed"),
+        "the child failed:\n{stdout}\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "run by no_system_bus_is_an_error"]
+async fn child_no_system_bus() {
+    if std::env::var(CHILD).as_deref() != Ok("no-system-bus") {
+        return;
+    }
+    let error = Logind::system().await.unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .starts_with("the system's sleep signals could not be read"),
+        "{error}"
+    );
+}
+
+/// A bus that has gone away by the time the app asks for the announcements
+/// gives an error, not a stream that never ends.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_bus_gone_before_the_announcements_are_asked_for_is_an_error() {
+    let Some(bus) = private_bus() else {
+        return;
+    };
+    let connection = connect(&bus).await;
+    drop(bus);
+    let built = tokio::time::timeout(Duration::from_secs(10), Logind::on(&connection))
+        .await
+        .expect("an answer within ten seconds");
+    assert!(built.is_err(), "{built:?}");
+}

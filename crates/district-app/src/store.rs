@@ -77,12 +77,9 @@ mod tests {
     use super::*;
     use crate::l10n::{Locale, text};
 
-    /// Memory, the fallback, does all of it: CI has no secret store to try the
-    /// other half against.
-    #[tokio::test]
-    async fn memory_keeps_the_session_the_marker_and_the_outbox() {
-        let store = AppStore::Memory(MemorySessionStore::new());
-        let token = RefreshToken::new("rt-memory");
+    /// Every call, through either store, keeps what it is given.
+    async fn keeps_the_session_the_marker_and_the_outbox(store: &AppStore, token: &str) {
+        let token = RefreshToken::new(token);
         let session = PersistedSession {
             refresh_token: token.clone(),
             refresh_token_expires_at_ms: 4_000_000_000_000,
@@ -107,7 +104,35 @@ mod tests {
         assert!(store.revoke_outbox().await.unwrap().is_empty());
         store.clear_session().await.unwrap();
         assert_eq!(store.load_session().await.unwrap(), None);
+    }
+
+    /// Memory, the fallback.
+    #[tokio::test]
+    async fn memory_keeps_the_session_the_marker_and_the_outbox() {
+        let store = AppStore::Memory(MemorySessionStore::new());
+        keeps_the_session_the_marker_and_the_outbox(&store, "rt-memory").await;
         assert!(text::store_memory_only(Locale::En).contains("keyring"));
         assert!(format!("{store:?}").starts_with("Memory"));
+    }
+
+    /// The secret store, over oo7's own file backend (the one it uses inside
+    /// a Flatpak) in a temporary directory, with a random key: CI has no
+    /// Secret Service, and no test touches the real user's keyring.
+    #[tokio::test]
+    async fn the_keyring_keeps_the_session_the_marker_and_the_outbox() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = oo7::file::UnlockedKeyring::load(
+            dir.path().join("test.keyring"),
+            oo7::Secret::random().unwrap(),
+        )
+        .await
+        .unwrap();
+        let keyring = oo7::Keyring::File(std::sync::Arc::new(tokio::sync::RwLock::new(Some(
+            oo7::file::Keyring::Unlocked(file),
+        ))));
+        let marker = district_host::RefreshMarkerFile::new(dir.path().join("state"));
+        let store = AppStore::Keyring(Oo7SessionStore::with_keyring(keyring, marker));
+        keeps_the_session_the_marker_and_the_outbox(&store, "rt-keyring").await;
+        assert!(format!("{store:?}").starts_with("Keyring"));
     }
 }
