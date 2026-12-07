@@ -78,12 +78,13 @@ jobs:
         run: cargo fmt --all --check
 
       # And, for the app's smoke test, a virtual display (xvfb, with the xauth
-      # xvfb-run needs) and a private session bus (dbus-run-session).
+      # xvfb-run needs) and a private session bus (dbus-run-session); for the
+      # run of the real app, gdbus (libglib2.0-bin) and a keyring (gnome-keyring).
       - name: Install the GTK 4 and libadwaita development files
         run: |
           sudo apt-get update
           # shellcheck disable=SC2086 # deliberate word splitting into one package per arg
-          sudo apt-get install -y --no-install-recommends $LINUX_DEPS xvfb xauth dbus gettext locales
+          sudo apt-get install -y --no-install-recommends $LINUX_DEPS xvfb xauth dbus gettext locales libglib2.0-bin gnome-keyring
           # tests/l10n.rs compiles a French catalog with msgfmt and runs under
           # these locales: glibc ignores LANGUAGE under C and C.UTF-8, so
           # LANGUAGE=fr alone would test nothing.
@@ -155,6 +156,12 @@ jobs:
           # default build compiles out. Its unit tests only.
           xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session -- \
             cargo test -p district-app --locked --no-default-features --lib
+          # The real app, started once and quit through its own quit action:
+          # the start-up wiring no test reaches (issue #131). It writes its
+          # profile as it exits, into the same report.
+          cargo build -p district-app --locked --bin district-ai
+          xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session -- \
+            scripts/run-app-once.sh "${CARGO_TARGET_DIR:-target}/debug/district-ai"
           cargo llvm-cov report --show-missing-lines
           cargo llvm-cov report --json --summary-only --output-path "$RUNNER_TEMP/coverage.json"
 
