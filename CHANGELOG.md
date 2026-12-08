@@ -17,6 +17,12 @@ CONTRIBUTING.md.
 The detail of what 3.4.0 changes. The `[3.4.0]` section below is what the GitHub Release
 shows, so it stays short; these entries move under it once 3.4.0 is released.
 
+### Security
+
+- serde_json 1.0.157, which fixes RUSTSEC-2026-0649 (a `RawValue` deserialized from a map skipped
+  JSON validation) and RUSTSEC-2026-0650 (parsing a `Value` from untrusted input could overflow
+  the stack).
+
 ### Added
 
 - Two-step verification in the app, as on the iPhone: Account, Two-step verification says
