@@ -20,5 +20,6 @@ reviews:
         Build scripts: no network access and no writes outside OUT_DIR.
     - path: "**/deny.toml"
       instructions: >-
-        Flag any new advisory ignore or licence exception without a dated
-        reason.
+        Every new advisory ignore or licence exception carries the reason it is
+        tolerated and what would retire it, as the header of this file requires;
+        flag one that does not.
