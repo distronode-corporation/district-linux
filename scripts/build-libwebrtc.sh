@@ -39,12 +39,22 @@
 # WEBRTC_COMMIT is the commit of github.com/webrtc-sdk/webrtc that the
 # recipe's .gclient branch pointed at when LiveKit built that release. The
 # .gclient names a branch, which moves, so this script pins the commit instead
-# and refuses a checkout at any other.
+# and refuses a checkout at any other. Before it downloads anything it checks
+# the pins against their sources: the published webrtc-sys-build crate of this
+# version names webrtc-<WEBRTC_COMMIT abbreviated>, and LiveKit's tag of that
+# name names RUST_SDKS_COMMIT.
+#
+# Cargo.lock may hold the pinned webrtc-sys-build or an older one, never a newer
+# one. Older is building ahead of the SDK: District AI core for Rust cannot move
+# to a LiveKit SDK whose libwebrtc has not been published yet, and this
+# repository's lock follows the core's, so the build for a new SDK is made while
+# the lock still holds the old one. Nothing links it until fetch-libwebrtc.sh,
+# which wants the lock exact, moves to it.
 set -euo pipefail
 
-WEBRTC_SYS_BUILD_VERSION="0.3.21"
-RUST_SDKS_COMMIT="524123ee0069e8c01342c90978ad0dd5e4c58275"
-WEBRTC_COMMIT="a545de45259b47dfac5f3635863e47cb601f1bb2"
+WEBRTC_SYS_BUILD_VERSION="0.3.22"
+RUST_SDKS_COMMIT="ae1248c55a7c42d5f0abc403f87a3b35e1ef3bb6"
+WEBRTC_COMMIT="a6e44487fb2a1bf9d6e741fe25cb21d21d478215"
 ARCHIVE="webrtc-linux-x64-release.zip"
 UNPACKED="linux-x64-release"
 
@@ -55,12 +65,37 @@ fi
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 locked="$(awk '/^name = "webrtc-sys-build"$/ { getline; gsub(/version = |"/, ""); print }' "$root/Cargo.lock")"
-if [ "$locked" != "$WEBRTC_SYS_BUILD_VERSION" ]; then
+if [ -z "$locked" ] || [ "$(printf '%s\n' "$locked" "$WEBRTC_SYS_BUILD_VERSION" | sort -V | tail -1)" != "$WEBRTC_SYS_BUILD_VERSION" ]; then
   echo "Cargo.lock has webrtc-sys-build '${locked:-none}', but this script is pinned to" \
     "$WEBRTC_SYS_BUILD_VERSION's libwebrtc. Move the pins (see the comment at the top of" \
     "this script) in the same change as the SDK." >&2
   exit 1
 fi
+if [ "$locked" != "$WEBRTC_SYS_BUILD_VERSION" ]; then
+  echo "Cargo.lock has webrtc-sys-build $locked; building ahead of it, for" \
+    "$WEBRTC_SYS_BUILD_VERSION." >&2
+fi
+
+# The pins against their sources: the crate's own WEBRTC_TAG, and the commit
+# LiveKit's tag of that name points at.
+webrtc_tag="webrtc-${WEBRTC_COMMIT:0:7}"
+crate="https://static.crates.io/crates/webrtc-sys-build/webrtc-sys-build-$WEBRTC_SYS_BUILD_VERSION.crate"
+named="$(curl --fail --silent --show-error --location --retry 3 "$crate" \
+  | tar -xzO "webrtc-sys-build-$WEBRTC_SYS_BUILD_VERSION/src/lib.rs" \
+  | sed -n 's/^pub const WEBRTC_TAG: &str = "\(.*\)";$/\1/p')"
+if [ "$named" != "$webrtc_tag" ]; then
+  echo "webrtc-sys-build $WEBRTC_SYS_BUILD_VERSION names WEBRTC_TAG '${named:-none}'," \
+    "not $webrtc_tag, the tag WEBRTC_COMMIT abbreviates." >&2
+  exit 1
+fi
+tagged="$(git ls-remote https://github.com/livekit/rust-sdks.git "refs/tags/$webrtc_tag" "refs/tags/$webrtc_tag^{}" \
+  | awk '{ print $1 }' | tail -1)"
+if [ "$tagged" != "$RUST_SDKS_COMMIT" ]; then
+  echo "LiveKit's tag $webrtc_tag names rust-sdks commit '${tagged:-none}', not the pinned" \
+    "$RUST_SDKS_COMMIT." >&2
+  exit 1
+fi
+echo "webrtc-sys-build $WEBRTC_SYS_BUILD_VERSION names $webrtc_tag, which names rust-sdks $RUST_SDKS_COMMIT." >&2
 
 mkdir -p "$1"
 work="$(cd "$1" && pwd)"
