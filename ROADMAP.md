@@ -10,8 +10,8 @@ This roadmap covers the next twelve months, to November 2027.
 
 ## Near term
 
-- **Two-step verification and Delete account, released.** Both are merged and ship in 3.5.0
-  (`[3.5.0]` in [CHANGELOG.md](CHANGELOG.md)).
+- **Two-step verification and Delete account, in 3.5.0.** Both are merged, and the next
+  release, 3.5.0, carries them (`[3.5.0]` in [CHANGELOG.md](CHANGELOG.md)).
 - **Other Linux architectures.** The packages are x86_64 only; other architectures are "Not yet"
   in the README's platform table. Calls link this project's own build of libwebrtc
   ([`.github/workflows/libwebrtc.yml`](.github/workflows/libwebrtc.yml)), so another architecture
