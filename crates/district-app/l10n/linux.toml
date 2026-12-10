@@ -3473,6 +3473,38 @@ screen = "metainfo"
 state = "reviewed"
 note = "The 3.4.0 release's notes in the AppStream metadata, as software centres show them."
 
+[metainfo.release_3_5_0.li1]
+en = "Two-step verification: turn it on with an authenticator app (the key is shown as a QR code and as text, with Copy key and Open in an authenticator app), keep the recovery codes it shows once, and see how many are left"
+fr = "La vérification en deux étapes\u00A0: activez-la avec une application d'authentification (la clé s'affiche en code QR et en texte, avec «\u00A0Copier la clé\u00A0» et «\u00A0Ouvrir dans une application d'authentification\u00A0»), conservez les codes de récupération affichés une seule fois et voyez combien il en reste"
+ctx = "body"
+screen = "metainfo"
+state = "reviewed"
+note = "The 3.5.0 release's notes in the AppStream metadata, as software centres show them."
+
+[metainfo.release_3_5_0.li2]
+en = "Delete your account in the app: Delete account says what is deleted and what is kept, then, once you confirm it is you and type the account's email address, deletes the account and signs this computer out"
+fr = "Supprimez votre compte dans l'application\u00A0: «\u00A0Supprimer le compte\u00A0» indique ce qui est supprimé et ce qui est conservé puis, une fois votre identité confirmée et l'adresse courriel du compte saisie, supprime le compte et déconnecte cet ordinateur"
+ctx = "body"
+screen = "metainfo"
+state = "reviewed"
+note = "The 3.5.0 release's notes in the AppStream metadata, as software centres show them."
+
+[metainfo.release_3_5_0.li3]
+en = "Both start by confirming it is you: a fresh sign-in with Google, Microsoft or Apple in your browser, or your password and, when two-step verification is on, its code"
+fr = "Dans les deux cas, vous confirmez d'abord votre identité\u00A0: une nouvelle connexion avec Google, Microsoft ou Apple dans votre navigateur, ou votre mot de passe et, si la vérification en deux étapes est activée, son code"
+ctx = "body"
+screen = "metainfo"
+state = "reviewed"
+note = "The 3.5.0 release's notes in the AppStream metadata, as software centres show them."
+
+[metainfo.release_3_5_0.p]
+en = "Turn on two-step verification and delete your account, in the app."
+fr = "Activez la vérification en deux étapes et supprimez votre compte, dans l'application."
+ctx = "body"
+screen = "metainfo"
+state = "reviewed"
+note = "The 3.5.0 release's notes in the AppStream metadata, as software centres show them."
+
 [metainfo.screenshot_caption.call]
 en = "A call placed from the desktop, with mute and hang up always in reach"
 fr = "Un appel passé depuis l'ordinateur, avec Couper le micro et Raccrocher toujours à portée de main"

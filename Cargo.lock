@@ -794,7 +794,7 @@ dependencies = [
 
 [[package]]
 name = "district-app"
-version = "3.4.0"
+version = "3.5.0"
 dependencies = [
  "ashpd 0.14.3",
  "async-channel",
@@ -883,7 +883,7 @@ dependencies = [
 
 [[package]]
 name = "district-desktop"
-version = "3.4.0"
+version = "3.5.0"
 dependencies = [
  "district-auth",
  "district-core",

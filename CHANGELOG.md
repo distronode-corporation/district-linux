@@ -14,14 +14,17 @@ CONTRIBUTING.md.
 
 ## [Unreleased]
 
-The detail of what 3.4.0 changes. The `[3.4.0]` section below is what the GitHub Release
-shows, so it stays short; these entries move under it once 3.4.0 is released.
+The detail of what 3.4.0 and 3.5.0 change. The `[3.5.0]` and `[3.4.0]` sections below are
+what each GitHub Release shows, so they stay short; these entries move under them once
+3.5.0 is released.
 
 ### Security
 
+- url 2.5.9, which fixes RUSTSEC-2026-0592 (`Url::origin()` could overflow the stack on a
+  deeply nested `blob:` URL). (Not part of 3.4.0.)
 - serde_json 1.0.157, which fixes RUSTSEC-2026-0649 (a `RawValue` deserialized from a map skipped
   JSON validation) and RUSTSEC-2026-0650 (parsing a `Value` from untrusted input could overflow
-  the stack).
+  the stack). (Not part of 3.4.0.)
 
 ### Added
 
@@ -71,7 +74,29 @@ shows, so it stays short; these entries move under it once 3.4.0 is released.
   shows each file (a PDF, say) on a line of its own with a document icon, as the phone
   apps do: by its name, or as "Attachment" when it came without one. Only images are
   counted on the "images attached" line; a file is no longer called an image.
-- district-core-rust 13.0.0, for two-step verification and the account's deletion.
+- district-core-rust 13.0.0, for two-step verification and the account's deletion. (Not
+  part of 3.4.0.)
+
+## [3.5.0] - 2026-12-10
+
+Two-step verification and Delete account, in the app's account settings.
+
+### Added
+
+- Two-step verification for your account. Turn it on with an authenticator app (the key
+  is shown as a QR code and as text, with Copy key and Open in an authenticator app), keep
+  the recovery codes it shows once, and see how many are left. You can turn it off after
+  confirming it is you.
+- Delete your account in the app. Delete account says what is deleted and what is kept.
+  Once you confirm it is you and type the account's email address, the account is deleted
+  and this computer is signed out.
+- Both start by confirming it is you: a fresh sign-in with Google, Microsoft or Apple in
+  your browser, or your password and, when two-step verification is on, its code.
+
+### Security
+
+- Updated libraries with security fixes: url 2.5.9 (RUSTSEC-2026-0592) and serde_json
+  1.0.157 (RUSTSEC-2026-0649 and RUSTSEC-2026-0650).
 
 ## [3.4.0] - 2026-11-15
 
@@ -775,7 +800,8 @@ The history of how it was built is in the repository's commits.
 - Calls link this project's own build of LiveKit's libwebrtc, which leaves out the
   H.264 and H.265 codecs and FFmpeg (NOTICE lists what it contains).
 
-[Unreleased]: https://github.com/distronode-corporation/district-linux/compare/v3.4.0...HEAD
+[Unreleased]: https://github.com/distronode-corporation/district-linux/compare/v3.5.0...HEAD
+[3.5.0]: https://github.com/distronode-corporation/district-linux/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/distronode-corporation/district-linux/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/distronode-corporation/district-linux/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/distronode-corporation/district-linux/compare/v3.1.0...v3.2.0
