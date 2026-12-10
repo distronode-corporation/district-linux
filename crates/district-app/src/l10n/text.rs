@@ -3986,6 +3986,42 @@ pub fn metainfo_release_3_4_0_p(l: Locale) -> &'static str {
     }
 }
 
+/// `metainfo.release_3_5_0.li1`
+#[must_use]
+pub fn metainfo_release_3_5_0_li1(l: Locale) -> &'static str {
+    match l {
+        Locale::En => "Two-step verification: turn it on with an authenticator app (the key is shown as a QR code and as text, with Copy key and Open in an authenticator app), keep the recovery codes it shows once, and see how many are left",
+        Locale::FrCa => "La vérification en deux étapes\u{00A0}: activez-la avec une application d'authentification (la clé s'affiche en code QR et en texte, avec «\u{00A0}Copier la clé\u{00A0}» et «\u{00A0}Ouvrir dans une application d'authentification\u{00A0}»), conservez les codes de récupération affichés une seule fois et voyez combien il en reste",
+    }
+}
+
+/// `metainfo.release_3_5_0.li2`
+#[must_use]
+pub fn metainfo_release_3_5_0_li2(l: Locale) -> &'static str {
+    match l {
+        Locale::En => "Delete your account in the app: Delete account says what is deleted and what is kept, then, once you confirm it is you and type the account's email address, deletes the account and signs this computer out",
+        Locale::FrCa => "Supprimez votre compte dans l'application\u{00A0}: «\u{00A0}Supprimer le compte\u{00A0}» indique ce qui est supprimé et ce qui est conservé puis, une fois votre identité confirmée et l'adresse courriel du compte saisie, supprime le compte et déconnecte cet ordinateur",
+    }
+}
+
+/// `metainfo.release_3_5_0.li3`
+#[must_use]
+pub fn metainfo_release_3_5_0_li3(l: Locale) -> &'static str {
+    match l {
+        Locale::En => "Both start by confirming it is you: a fresh sign-in with Google, Microsoft or Apple in your browser, or your password and, when two-step verification is on, its code",
+        Locale::FrCa => "Dans les deux cas, vous confirmez d'abord votre identité\u{00A0}: une nouvelle connexion avec Google, Microsoft ou Apple dans votre navigateur, ou votre mot de passe et, si la vérification en deux étapes est activée, son code",
+    }
+}
+
+/// `metainfo.release_3_5_0.p`
+#[must_use]
+pub fn metainfo_release_3_5_0_p(l: Locale) -> &'static str {
+    match l {
+        Locale::En => "Turn on two-step verification and delete your account, in the app.",
+        Locale::FrCa => "Activez la vérification en deux étapes et supprimez votre compte, dans l'application.",
+    }
+}
+
 /// `metainfo.screenshot_caption.call`
 #[must_use]
 pub fn metainfo_screenshot_caption_call(l: Locale) -> &'static str {
