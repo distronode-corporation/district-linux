@@ -14,36 +14,66 @@ CONTRIBUTING.md.
 
 ## [Unreleased]
 
-The detail of what 3.4.0 and 3.5.0 change. The `[3.5.0]` and `[3.4.0]` sections below are
-what each GitHub Release shows, so they stay short; these entries move under them once
-3.5.0 is released.
+The detail of what 3.5.0 changes. The `[3.5.0]` section below is what the GitHub Release
+shows, so it stays short; these entries move under it once 3.5.0 is released.
 
 ### Security
 
 - url 2.5.9, which fixes RUSTSEC-2026-0592 (`Url::origin()` could overflow the stack on a
-  deeply nested `blob:` URL). (Not part of 3.4.0.)
-- serde_json 1.0.157, which fixes RUSTSEC-2026-0649 (a `RawValue` deserialized from a map skipped
-  JSON validation) and RUSTSEC-2026-0650 (parsing a `Value` from untrusted input could overflow
-  the stack). (Not part of 3.4.0.)
+  deeply nested `blob:` URL).
+- serde_json 1.0.157, which fixes RUSTSEC-2026-0649 (a `RawValue` deserialized from a map
+  skipped JSON validation) and RUSTSEC-2026-0650 (parsing a `Value` from untrusted input
+  could overflow the stack).
 
 ### Added
 
 - Two-step verification in the app, as on the iPhone: Account, Two-step verification says
   whether it is on, since when and how many recovery codes are left. Turning it on or off
-  starts with confirming it is you: a fresh sign-in with Google, Microsoft or Apple in
-  your browser, or your password with, when two-step verification is on, its code.
-  Turning it on then shows the new secret as a QR code and a key, with Copy key and Open
-  in an authenticator app, asks for the authenticator's code, and shows the recovery codes
-  once, with Copy all. A copy of the key or the codes is taken off the clipboard after two
+  starts with confirming it is you: a fresh sign-in with Google, Microsoft or Apple in your
+  browser, or your password with, when two-step verification is on, its code. Turning it on
+  then shows the new secret as a QR code and a key, with Copy key and Open in an
+  authenticator app, asks for the authenticator's code, and shows the recovery codes once,
+  with Copy all. A copy of the key or the codes is taken off the clipboard after two
   minutes. The key and the codes are never logged, and are dropped when you leave the
-  screen. An account with no password turns it off after a provider sign-in. There is no
-  way to make new recovery codes on their own: turn it off and on again. (Not part of
-  3.4.0.)
-- Delete your account, in the app (it opened the web page in your browser): what is
-  deleted and what is kept, confirming it is you as for two-step verification, then your
-  account's email address, typed. A refusal says whether anything was deleted. After the
-  deletion this computer is signed out, and the sign-in screen says the account was
-  deleted. (Not part of 3.4.0.)
+  screen. An account with no password turns it off after a provider sign-in. There is no way
+  to make new recovery codes on their own: turn it off and on again.
+- Delete your account, in the app (it opened the web page in your browser): what is deleted
+  and what is kept, confirming it is you as for two-step verification, then your account's
+  email address, typed. A refusal says whether anything was deleted. After the deletion this
+  computer is signed out, and the sign-in screen says the account was deleted.
+
+### Changed
+
+- district-core-rust 13.0.0, for two-step verification and the account's deletion.
+
+## [3.5.0] - 2026-12-10
+
+Two-step verification and Delete account, in the app's account settings.
+
+### Added
+
+- Two-step verification for your account. Turn it on with an authenticator app (the key
+  is shown as a QR code and as text, with Copy key and Open in an authenticator app), keep
+  the recovery codes it shows once, and see how many are left. You can turn it off after
+  confirming it is you.
+- Delete your account in the app. Delete account says what is deleted and what is kept.
+  Once you confirm it is you and type the account's email address, the account is deleted
+  and this computer is signed out.
+- Both start by confirming it is you: a fresh sign-in with Google, Microsoft or Apple in
+  your browser, or your password and, when two-step verification is on, its code.
+
+### Security
+
+- Updated libraries with security fixes: url 2.5.9 (RUSTSEC-2026-0592) and serde_json
+  1.0.157 (RUSTSEC-2026-0649 and RUSTSEC-2026-0650).
+
+## [3.4.0] - 2026-11-15
+
+Register your phone numbers with a country's regulator, talk to District HQ with push to
+talk, and see the files in a conversation by their names.
+
+### Added
+
 - The Registrations tab on the phone numbers screen, as on Android: a country's regulatory
   registration for its numbers. Type the country, choose the number type and whether the
   number is for a business or an individual, and Check requirements lists what the
@@ -74,54 +104,6 @@ what each GitHub Release shows, so they stay short; these entries move under the
   shows each file (a PDF, say) on a line of its own with a document icon, as the phone
   apps do: by its name, or as "Attachment" when it came without one. Only images are
   counted on the "images attached" line; a file is no longer called an image.
-- district-core-rust 13.0.0, for two-step verification and the account's deletion. (Not
-  part of 3.4.0.)
-
-## [3.5.0] - 2026-12-10
-
-Two-step verification and Delete account, in the app's account settings.
-
-### Added
-
-- Two-step verification for your account. Turn it on with an authenticator app (the key
-  is shown as a QR code and as text, with Copy key and Open in an authenticator app), keep
-  the recovery codes it shows once, and see how many are left. You can turn it off after
-  confirming it is you.
-- Delete your account in the app. Delete account says what is deleted and what is kept.
-  Once you confirm it is you and type the account's email address, the account is deleted
-  and this computer is signed out.
-- Both start by confirming it is you: a fresh sign-in with Google, Microsoft or Apple in
-  your browser, or your password and, when two-step verification is on, its code.
-
-### Security
-
-- Updated libraries with security fixes: url 2.5.9 (RUSTSEC-2026-0592) and serde_json
-  1.0.157 (RUSTSEC-2026-0649 and RUSTSEC-2026-0650).
-
-## [3.4.0] - 2026-11-15
-
-Register your phone numbers with a country's regulator, talk to District HQ with push to
-talk, and see the files in a conversation by their names.
-
-### Added
-
-- A Registrations tab on the phone numbers screen. Check what a country's regulator asks
-  for, fill in the details, upload the documents (a PDF, PNG or JPEG, up to 10 MB) and
-  file the registration with the carrier. Each filing shows its status and anything the
-  carrier objected to.
-- Push to talk in District HQ voice. When your HQ voice settings use push to talk, hold
-  down the Hold to talk button (or Space or Enter) to speak; the microphone turns off
-  when you let go.
-
-### Changed
-
-- However a District HQ voice session ends, only the minutes used are counted, and a
-  session that never connected is not counted at all.
-
-### Fixed
-
-- A file sent in a conversation, such as a PDF, shows on its own line with its name and a
-  document icon, and is no longer counted as an image.
 
 ## [3.3.0] - 2026-11-06
 
