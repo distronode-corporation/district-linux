@@ -7,7 +7,8 @@ name: CI
 # `rust` formats, lints and tests the whole workspace, the GTK app included (its
 # smoke test runs the real window under a virtual display), and measures line
 # coverage while the tests run, holding every crate to its floor in
-# coverage-floors.toml; `branches` measures branch coverage on a pinned nightly.
+# coverage-floors.toml; `branches` measures branch coverage on a pinned nightly
+# and holds every crate to its branch floor there too.
 # `msrv` compiles it at the declared minimum Rust version,
 # `repeatable` builds the workspace's crates twice and compares the bytes, and
 # `repo` runs the repository checks under scripts/ and validates the app's desktop
@@ -179,10 +180,9 @@ jobs:
   # and nothing else: every build, test and release stays on stable. The same tests
   # as `rust`, the app's smoke test under the same virtual display. Doctests are
   # left out (on nightly they need --doctests, which instruments them too); the
-  # `rust` job still runs them. This job measures and reports: the copy of the
-  # core's check-coverage.py here (scripts/check-pins.py keeps it equal to the
-  # core's at the pinned tag) can check `--branches`, but coverage-floors.toml
-  # has no `branch_floor` yet, so nothing holds a branch floor.
+  # `rust` job still runs them. Every crate is held to its `branch_floor` in
+  # coverage-floors.toml by the copy of the core's check-coverage.py here
+  # (scripts/check-pins.py keeps it equal to the core's at the pinned tag).
   branches:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -244,6 +244,11 @@ jobs:
           path: ${{ runner.temp }}/branches.lcov
           if-no-files-found: error
           retention-days: 7
+
+      # Every workspace crate against its branch_floor, with the same rules as the
+      # line check: a crate missing from the report or without a branch_floor fails.
+      - name: Branch coverage meets every branch_floor
+        run: python3 scripts/check-coverage.py --branches "$RUNNER_TEMP/branches.json"
 
   # The declared Rust floor, compiled at the floor. Without this job `rust-version`
   # is a comment: `rust` builds on stable, so a feature stabilised after the declared

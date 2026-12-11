@@ -2,15 +2,19 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# Line coverage floors, one entry per workspace crate.
+# Line and branch coverage floors, one entry per workspace crate.
 #
 # CI's `rust` job measures line coverage while it runs the tests, and
 # scripts/check-coverage.py fails the job when a crate is under its floor, when a
-# crate is missing from the report, or when an entry here is incomplete.
+# crate is missing from the report, or when an entry here is incomplete. The
+# `branches` job does the same for branch coverage, on a pinned nightly, with
+# `check-coverage.py --branches`.
 #
-#   floor   The whole-number percentage of the crate's lines under src/ that the
-#           tests must execute. 100 means every line.
-#   reason  One line saying why the floor is where it is.
+#   floor          The whole-number percentage of the crate's lines under src/
+#                  that the tests must execute. 100 means every line.
+#   branch_floor   The same for the branches under src/ (each way a condition
+#                  can go counts once). 100 means every branch.
+#   reason         One line saying why the floors are where they are.
 #
 # Floors only ratchet up. A change that raises a crate's coverage raises its floor
 # in the same change, and lowering a floor needs a reason stated in review. There
@@ -33,8 +37,10 @@
 
 [crates.district-desktop]
 floor = 100
+branch_floor = 100
 reason = "Measured, not a target: the Secret Service and XDG portal calls need a desktop session CI does not have."
 
 [crates.district-app]
 floor = 98
-reason = "Measured, not a target (98.76% in CI on 2026-12-11, 438 lines left): the smoke test drives the real window under Xvfb, CI also runs the English-only build's unit tests, and scripts/run-app-once.sh starts the real binary once and quits it (#131), so the start-up wiring is measured. What is left there are its error arms (no home directory, no runtime, no keyring) and logind's and the portal's answers a CI session never gives; the `weak.upgrade() else return` guards in signal closures cannot fire once their page is gone, and the rest are a page's else paths no smoke step takes yet."
+branch_floor = 87
+reason = "Measured, not a target (98.76% of lines in CI on 2026-12-11, 438 lines left; 87.13% of branches, 2342 of 2688): the smoke test drives the real window under Xvfb, CI also runs the English-only build's unit tests, and scripts/run-app-once.sh starts the real binary once and quits it (#131), so the start-up wiring is measured. What is left there are its error arms (no home directory, no runtime, no keyring) and logind's and the portal's answers a CI session never gives; the `weak.upgrade() else return` guards in signal closures cannot fire once their page is gone, and the rest are a page's else paths no smoke step takes yet."
