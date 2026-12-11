@@ -13,9 +13,13 @@
 //! the step knows.
 //!
 //! Buying a number, a calendar sign-in, the email identity and the transfer
-//! number open the web's page in the browser. When the window is active again
-//! after one did, the page tells the core (`SetupEvent::HandOffReturned`),
-//! which reads the wizard again and moves on if the page finished the step.
+//! number open the web's page in the browser. Each time the window is active
+//! again after one did, while that step is still on screen, the page tells the
+//! core (`SetupEvent::HandOffReturned`), which reads the wizard again and moves
+//! on if the page finished the step.
+//!
+//! While a step's write or a move is on its way, its controls wait, so an edit
+//! made in between cannot be left out of what was saved.
 //!
 //! A step's controls are built for its shape (which parts it shows, and how
 //! many rows its lists hold) and drawn in place while the shape stays, so
@@ -43,6 +47,15 @@ use crate::gtk::{self, glib};
 use crate::l10n::{lang, setup_text};
 use crate::pages::Sends;
 use crate::pages::shared::{draw_line, draw_spinner, failure_text};
+
+thread_local! {
+    /// The step that opened one of the web's pages and is not done yet. Kept
+    /// outside the page, which goes with its window: a window closed while the
+    /// browser is open and opened again still reads the wizard on return.
+    static HAND_OFF: Cell<Option<SetupStep>> = const { Cell::new(None) };
+    /// The wizard was read again since the window last became active.
+    static RETURNED: Cell<bool> = const { Cell::new(false) };
+}
 use crate::sink::EventSink;
 
 use kit::{action, column, error_line, note, wizard};
@@ -182,9 +195,8 @@ mod imp {
         pub scrolled: gtk::ScrolledWindow,
         /// The step on screen, and the shape it was built for.
         pub(super) view: RefCell<Option<(String, StepView)>>,
-        /// A step opened one of the web's pages, and the window has not been
-        /// active since.
-        pub handed_off: Cell<bool>,
+        /// The step on screen.
+        pub active: Cell<Option<SetupStep>>,
         pub sink: OnceCell<EventSink>,
     }
 
@@ -239,7 +251,7 @@ mod imp {
                     .vexpand(true)
                     .build(),
                 view: RefCell::new(None),
-                handed_off: Cell::new(false),
+                active: Cell::new(None),
                 sink: OnceCell::new(),
             }
         }
@@ -400,19 +412,28 @@ impl SetupPage {
         imp.finish_later.set(finish_later).ok();
     }
 
-    /// Opens one of the web's pages, and notes it, so the window's return
-    /// reads the wizard again.
+    /// Opens one of the web's pages, and notes the step it is for, so each
+    /// return to the window reads the wizard again until that step is done.
     pub(super) fn hand_off(&self, page: SetupHandOff) {
-        self.imp().handed_off.set(true);
+        HAND_OFF.set(self.imp().active.get());
+        RETURNED.set(false);
         self.send(wizard(SetupEvent::OpenHandOff(page)));
     }
 
-    /// The window is active again: after a hand-off, the core reads the
-    /// wizard again. The window calls this each time it becomes active.
+    /// The window is active: while a hand-off's step is still on screen, the
+    /// core reads the wizard again, once per activation. The window calls
+    /// this each time it becomes active.
     pub(crate) fn returned(&self) {
-        if self.imp().handed_off.replace(false) {
+        if HAND_OFF.get().is_some() && !RETURNED.replace(true) {
             self.send(wizard(SetupEvent::HandOffReturned));
         }
+    }
+
+    /// The window is no longer active, so its next activation is a new
+    /// return (an owner who comes back before the web's page is done and
+    /// goes back to it).
+    pub(crate) fn away(&self) {
+        RETURNED.set(false);
     }
 
     /// Drops the step on screen, what was typed into it with it, and any
@@ -420,7 +441,7 @@ impl SetupPage {
     /// page is not showing.
     pub(crate) fn leave(&self) {
         let imp = self.imp();
-        imp.handed_off.set(false);
+        HAND_OFF.set(None);
         if let Some((_, view)) = imp.view.take() {
             imp.step_body.remove(view.root());
         }
@@ -450,6 +471,7 @@ impl SetupPage {
                 imp.stack.set_visible_child_name("ending");
             }
             SetupPhase::Finished => {
+                HAND_OFF.set(None);
                 imp.ending.set_icon_name(Some("emblem-ok-symbolic"));
                 imp.ending
                     .set_title(setup_text::setup_finished_title(lang()));
@@ -515,6 +537,15 @@ impl SetupPage {
         if let Some(skip) = imp.skip.get() {
             skip.set_sensitive(!wizard.is_moving());
         }
+
+        imp.active.set(Some(step));
+        if HAND_OFF.get().is_some_and(|handed| handed != step) {
+            HAND_OFF.set(None);
+        }
+        // A step's controls wait while its write or a move is on its way, so
+        // nothing typed in between is left out of what is saved.
+        let busy = wizard.is_moving() || (step == SetupStep::Business && wizard.business.is_busy());
+        imp.step_body.set_sensitive(!busy);
 
         let wanted = shape(step, signed_in);
         let built = imp

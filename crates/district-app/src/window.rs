@@ -312,6 +312,8 @@ impl DistrictWindow {
         window.connect_is_active_notify(|window| {
             if window.is_active() {
                 window.imp().setup_page.returned();
+            } else {
+                window.imp().setup_page.away();
             }
         });
         imp.inbox_page.set_sink(sink.clone());
