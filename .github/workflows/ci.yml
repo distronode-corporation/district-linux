@@ -226,6 +226,9 @@ jobs:
         run: |
           set -euo pipefail
           cargo fetch --locked
+          # Profiles left in the cached target by an earlier run would count toward this
+          # one's report, and the report now holds a floor, as in `rust`.
+          cargo "+$NIGHTLY" llvm-cov clean --workspace
           cargo "+$NIGHTLY" llvm-cov --branch --workspace --exclude district-app --locked --no-report
           xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session -- \
             cargo "+$NIGHTLY" llvm-cov --branch -p district-app --locked --features gtk-tests --no-report
