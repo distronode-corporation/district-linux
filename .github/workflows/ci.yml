@@ -179,10 +179,10 @@ jobs:
   # and nothing else: every build, test and release stays on stable. The same tests
   # as `rust`, the app's smoke test under the same virtual display. Doctests are
   # left out (on nightly they need --doctests, which instruments them too); the
-  # `rust` job still runs them. This job measures and reports: the per-crate branch
-  # floors come with the core's check-coverage.py that reads them (scripts/
-  # check-pins.py keeps this repository's copy equal to the core's at the pinned
-  # tag, and that tag predates the core's `--branches`).
+  # `rust` job still runs them. This job measures and reports: the copy of the
+  # core's check-coverage.py here (scripts/check-pins.py keeps it equal to the
+  # core's at the pinned tag) can check `--branches`, but coverage-floors.toml
+  # has no `branch_floor` yet, so nothing holds a branch floor.
   branches:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

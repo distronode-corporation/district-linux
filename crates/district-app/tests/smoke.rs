@@ -1052,11 +1052,7 @@ fn overview_page(smoke: &Smoke) {
     assert!(banner.is_revealed() && banner.title().contains("could not be saved"));
     smoke.shot("05-overview");
 
-    smoke.click("setup_button");
-    let Effect::OpenUrl { url } = smoke.take("OpenUrl") else {
-        unreachable!()
-    };
-    assert_eq!(url, "https://www.distronode.com/dashboard/district");
+    setup_wizard(smoke);
     banner.emit_by_name::<()>("button-clicked", &[]);
     smoke.pump();
     assert!(!banner.is_revealed(), "the notice is dismissed");
@@ -1089,6 +1085,506 @@ fn overview_page(smoke: &Smoke) {
     assert!(smoke.pending("LoadCall {"), "the call opens");
     assert!(smoke.shown("call_view"));
     smoke.activate("sidebar-overview");
+    smoke.script.pending.borrow_mut().clear();
+}
+
+/// The setup wizard's state with these step states, in the wizard's order,
+/// over the recorded answer.
+fn setup_state(steps: [&str; 6], extra: serde_json::Value) -> district_model::SetupResponse {
+    let mut value: serde_json::Value = fixture("district-setup.json");
+    value["setupProgress"]["steps"] = serde_json::json!({
+        "business": steps[0], "number": steps[1], "receptionist": steps[2],
+        "callers": steps[3], "calls": steps[4], "golive": steps[5],
+    });
+    if let (serde_json::Value::Object(base), serde_json::Value::Object(more)) = (&mut value, extra)
+    {
+        base.extend(more);
+    }
+    serde_json::from_value(value).expect("a setup answer")
+}
+
+/// Answers the pending step write with `answer`.
+fn setup_saved(smoke: &Smoke, answer: district_model::SetupResponse) {
+    smoke.reply("SaveSetupWizard", |ticket| Event::SetupWizardSaved {
+        ticket,
+        result: Ok(answer),
+    });
+}
+
+/// Chooses the `index`th choice of the picker row named `name`.
+fn setup_choose(smoke: &Smoke, name: &str, index: u32) {
+    smoke
+        .mapped(name)
+        .downcast::<adw::ComboRow>()
+        .expect("a picker row")
+        .set_selected(index);
+    smoke.pump();
+}
+
+/// The choice the picker row named `name` shows.
+fn setup_chosen(smoke: &Smoke, name: &str) -> String {
+    let row = smoke
+        .mapped(name)
+        .downcast::<adw::ComboRow>()
+        .expect("a picker row");
+    row.selected_item()
+        .and_then(|item| item.downcast::<gtk::StringObject>().ok())
+        .map(|item| item.string().to_string())
+        .unwrap_or_default()
+}
+
+/// Switches the switch row named `name`.
+fn setup_switch(smoke: &Smoke, name: &str, on: bool) {
+    smoke
+        .mapped(name)
+        .downcast::<adw::SwitchRow>()
+        .expect("a switch row")
+        .set_active(on);
+    smoke.pump();
+}
+
+fn setup_words() -> district_core::Locale {
+    district_core::Locale::En
+}
+
+/// The setup wizard, opened from the overview's card: a failed read and its
+/// retry, then each of the six steps as an owner goes through them, with the
+/// web's pages it hands off to, Back, Skip, a failed step write, a step read
+/// that fails, Finish, and a member who is not the owner.
+fn setup_wizard(smoke: &Smoke) {
+    use district_core::l10n::setup_strings as st;
+    let todo = ["todo"; 6];
+    smoke.script.pending.borrow_mut().clear();
+    smoke.click("setup_button");
+    assert!(smoke.shown("setup_loading"));
+    assert!(smoke.shown("setup_finish_later"));
+    let ticket = smoke.ticket("LoadSetupWizard");
+    smoke.answer(Event::SetupWizardLoaded {
+        ticket,
+        result: Err(server_error()),
+    });
+    assert!(smoke.shown("setup_failure"));
+    smoke.click("setup_retry");
+    let ticket = smoke.ticket("LoadSetupWizard");
+    config_read(smoke, Ok(fixture("district-workspace-config.json")));
+    smoke.answer(Event::SetupWizardLoaded {
+        ticket,
+        result: Ok(setup_state(todo, serde_json::json!({}))),
+    });
+
+    // Step 1: the business.
+    assert_eq!(
+        smoke.label("setup_step_of"),
+        st::setup_step_of(setup_words(), 1, 6)
+    );
+    assert!(!smoke.shown("setup_back"), "the first step has no Back");
+    assert!(!smoke.sensitive("setup_business_read"), "no website yet");
+    smoke.type_into("setup_business_website", "https://example.com");
+    smoke.click("setup_business_read");
+    assert_eq!(
+        button_label(smoke, "setup_business_read"),
+        st::setup_business_reading(setup_words())
+    );
+    smoke.reply("ReadSetupWebsite", |ticket| Event::SetupWebsiteRead {
+        ticket,
+        result: Ok(fixture("district-setup-lookup.json")),
+    });
+    // The read keeps its services and questions as step 4 drafts first.
+    setup_saved(smoke, setup_state(todo, serde_json::json!({})));
+    assert!(smoke.shown("setup_business_notice"));
+    smoke.type_into("setup_business_website", "https://example.org");
+    smoke.click("setup_business_read");
+    smoke.reply("ReadSetupWebsite", |ticket| Event::SetupWebsiteRead {
+        ticket,
+        result: Err(server_error()),
+    });
+    assert!(smoke.shown("setup_business_notice_failed"));
+    smoke.type_into("setup_business_name", "");
+    smoke.click("setup_business_save");
+    assert!(smoke.shown("setup_business_name_error"));
+    smoke.type_into("setup_business_name", "Acme Dental");
+    smoke.type_into("setup_business_what", "Teeth.");
+    setup_choose(smoke, "setup_business_country", 2);
+    smoke.type_into("setup_business_subdivision", "Region");
+    setup_choose(smoke, "setup_business_country", 0);
+    setup_choose(smoke, "setup_business_subdivision", 8);
+    assert_eq!(setup_chosen(smoke, "setup_business_subdivision"), "Ontario");
+    smoke.type_into("setup_business_city", "Toronto");
+    smoke.type_into("setup_business_street", "1 Main");
+    setup_choose(smoke, "setup_business_language", 1);
+    assert!(
+        smoke
+            .label("setup_business_timezone")
+            .contains("America/Toronto")
+    );
+    smoke.click("setup_business_open_skills");
+    let Effect::OpenUrl { url } = smoke.take("OpenUrl") else {
+        unreachable!()
+    };
+    assert!(url.ends_with("/dashboard/district/studio/skills"), "{url}");
+    smoke.click("setup_business_save");
+    setup_saved(smoke, setup_state(todo, serde_json::json!({})));
+    smoke.reply("RenameWorkspace", |ticket| Event::WorkspaceRenamed {
+        ticket,
+        result: Ok(fixture("district-rename.json")),
+    });
+    setup_saved(
+        smoke,
+        setup_state(
+            ["done", "todo", "todo", "todo", "todo", "todo"],
+            serde_json::json!({}),
+        ),
+    );
+    smoke.shot("60-setup-number");
+
+    // Step 2: Back, then Skip whose write fails, then a number bought on the
+    // web, then one kept.
+    assert_eq!(
+        smoke.label("setup_step_of"),
+        st::setup_step_of(setup_words(), 2, 6)
+    );
+    assert!(smoke.label("setup_number_plan").contains('3'));
+    assert!(smoke.shown("setup_number_answered"));
+    smoke.click("setup_back");
+    assert_eq!(
+        smoke.label("setup_step_of"),
+        st::setup_step_of(setup_words(), 1, 6)
+    );
+    smoke.click("setup_skip");
+    setup_saved(
+        smoke,
+        setup_state(
+            ["skipped", "todo", "todo", "todo", "todo", "todo"],
+            serde_json::json!({"numbersHeld": 0}),
+        ),
+    );
+    assert!(
+        smoke.shown("setup_number_open_page"),
+        "no number: the web sells one"
+    );
+    smoke.click("setup_skip");
+    smoke.reply("SaveSetupWizard", |ticket| Event::SetupWizardSaved {
+        ticket,
+        result: Err(server_error()),
+    });
+    assert!(smoke.shown("setup_step_error"));
+    smoke.click("setup_step_error_dismiss");
+    assert!(!smoke.shown("setup_step_error"));
+    smoke.click("setup_number_open_page");
+    let Effect::OpenUrl { url } = smoke.take("OpenUrl") else {
+        unreachable!()
+    };
+    assert!(url.ends_with("/dashboard/district"), "{url}");
+    // Back in the window: the wizard reads itself again, once.
+    assert!(smoke.window().is_active(), "the window has the focus");
+    smoke.window().notify("is-active");
+    smoke.window().notify("is-active");
+    smoke.pump();
+    let ticket = smoke.ticket("LoadSetupWizard");
+    assert!(!smoke.pending("LoadSetupWizard"), "once per hand-off");
+    // The reload reads the persona's language again with it.
+    config_read(smoke, Ok(fixture("district-workspace-config.json")));
+    smoke.answer(Event::SetupWizardLoaded {
+        ticket,
+        result: Ok(setup_state(
+            ["skipped", "todo", "todo", "todo", "todo", "todo"],
+            serde_json::json!({}),
+        )),
+    });
+    smoke.click("setup_number_keep");
+    setup_saved(
+        smoke,
+        setup_state(
+            ["skipped", "done", "todo", "todo", "todo", "todo"],
+            serde_json::json!({}),
+        ),
+    );
+
+    // Step 3: the receptionist, whose read fails once.
+    assert!(smoke.shown("setup_receptionist_loading"));
+    config_read(smoke, Err(server_error()));
+    smoke.reply("LoadPersonaOptions", |ticket| Event::PersonaOptionsLoaded {
+        ticket,
+        result: Ok(fixture("district-persona-options.json")),
+    });
+    assert!(smoke.shown("setup_receptionist_failure"));
+    smoke.click("setup_receptionist_retry");
+    config_read(smoke, Ok(fixture("district-workspace-config.json")));
+    smoke.reply("LoadPersonaOptions", |ticket| Event::PersonaOptionsLoaded {
+        ticket,
+        result: Ok(fixture("district-persona-options.json")),
+    });
+    smoke.type_into("setup_receptionist_name", "");
+    smoke.type_into("setup_receptionist_greeting", "");
+    smoke.click("setup_receptionist_save");
+    assert!(smoke.shown("setup_receptionist_name_error"));
+    assert!(smoke.shown("setup_receptionist_greeting_error"));
+    smoke.type_into("setup_receptionist_name", "Ada");
+    smoke.type_into("setup_receptionist_greeting", "Hello, Acme Dental.");
+    setup_choose(smoke, "setup_receptionist_voice", 0);
+    smoke.shot("61-setup-receptionist");
+    smoke.click("setup_receptionist_save");
+    assert_eq!(
+        button_label(smoke, "setup_receptionist_save"),
+        st::setup_saving(setup_words())
+    );
+    written(smoke, "SavePersona", Err(server_error()));
+    assert!(smoke.shown("setup_receptionist_save_error"));
+    smoke.click("setup_receptionist_save");
+    written(smoke, "SavePersona", Ok(()));
+    setup_saved(
+        smoke,
+        setup_state(
+            ["skipped", "done", "done", "todo", "todo", "todo"],
+            serde_json::json!({}),
+        ),
+    );
+
+    // Step 4: what callers should know.
+    assert!(smoke.shown("setup_callers_no_services"));
+    smoke.click("setup_callers_add_service");
+    smoke.type_into("setup_callers_service_0_name", "Cleaning");
+    smoke.type_into("setup_callers_service_0_price", "$120");
+    setup_switch(smoke, "setup_callers_service_0_on", false);
+    assert!(smoke.shown("setup_callers_service_0_off_hint"));
+    assert!(smoke.shown("setup_callers_draft_note"));
+    smoke.click("setup_callers_add_faq");
+    smoke.type_into("setup_callers_faq_0_question", "Parking?");
+    smoke.type_into("setup_callers_faq_0_answer", "Yes.");
+    smoke.click("setup_callers_add_service");
+    smoke.click("setup_callers_service_1_remove");
+    smoke.click("setup_callers_add_faq");
+    smoke.click("setup_callers_save");
+    assert!(
+        smoke.shown("setup_callers_faq_1_error"),
+        "an empty question"
+    );
+    smoke.click("setup_callers_faq_1_remove");
+    setup_choose(smoke, "setup_callers_timezone", 0);
+    for (name, text) in [
+        ("setup_callers_address_line1", "1 Main"),
+        ("setup_callers_address_city", "Toronto"),
+        ("setup_callers_address_region", "ON"),
+        ("setup_callers_address_postal", "M5V 1A1"),
+        ("setup_callers_address_country", "CA"),
+    ] {
+        smoke.type_into(name, text);
+    }
+    setup_choose(smoke, "setup_callers_day_mon", 2);
+    smoke.click("setup_callers_mon_add_period");
+    setup_choose(smoke, "setup_callers_mon_1_opens", 30);
+    setup_choose(smoke, "setup_callers_mon_1_closes", 3);
+    assert!(
+        smoke.shown("setup_callers_mon_error"),
+        "the periods overlap"
+    );
+    smoke.click("setup_callers_mon_1_remove");
+    setup_choose(smoke, "setup_callers_day_sun", 1);
+    smoke.type_into("setup_callers_website", "https://example.com");
+    smoke.click("setup_callers_fill_hours");
+    smoke.reply("ReadSetupWebsite", |ticket| Event::SetupWebsiteRead {
+        ticket,
+        result: Ok(fixture("district-setup-lookup.json")),
+    });
+    assert!(smoke.shown("setup_callers_hours_draft_note"));
+    smoke.click("setup_callers_discard_hours");
+    smoke.click("setup_callers_fill_hours");
+    smoke.reply("ReadSetupWebsite", |ticket| Event::SetupWebsiteRead {
+        ticket,
+        result: Ok(fixture("district-setup-lookup.json")),
+    });
+    smoke.click("setup_callers_use_hours");
+    smoke.shot("62-setup-callers");
+    smoke.click("setup_callers_save");
+    setup_saved(
+        smoke,
+        setup_state(
+            ["skipped", "done", "done", "todo", "todo", "todo"],
+            serde_json::json!({}),
+        ),
+    );
+    assert!(smoke.shown("setup_callers_saved"));
+    smoke.click("setup_callers_save_and_continue");
+    setup_saved(
+        smoke,
+        setup_state(
+            ["skipped", "done", "done", "todo", "todo", "todo"],
+            serde_json::json!({}),
+        ),
+    );
+    setup_saved(
+        smoke,
+        setup_state(
+            ["skipped", "done", "done", "done", "todo", "todo"],
+            serde_json::json!({}),
+        ),
+    );
+
+    // Step 5: how calls are answered.
+    assert!(smoke.shown("setup_calls_loading"));
+    smoke.reply("LoadCallHandling", |ticket| Event::CallHandlingLoaded {
+        ticket,
+        result: Err(server_error()),
+    });
+    config_read(smoke, Ok(fixture("district-workspace-config.json")));
+    smoke.reply("LoadSetupConnections", |ticket| {
+        Event::SetupConnectionsLoaded {
+            ticket,
+            result: Ok(fixture("district-connections.json")),
+        }
+    });
+    assert!(smoke.shown("setup_calls_failure"));
+    smoke.click("setup_calls_retry");
+    while smoke.pending("LoadCallHandling") {
+        smoke.reply("LoadCallHandling", |ticket| Event::CallHandlingLoaded {
+            ticket,
+            result: Ok(fixture("district-call-handling.json")),
+        });
+    }
+    while smoke.pending("LoadWorkspaceConfig") {
+        config_read(
+            smoke,
+            Ok(config_with(|json| {
+                json["config"]["subscriptionTier"] = "VoiceStudio".into();
+            })),
+        );
+    }
+    while smoke.pending("LoadSetupConnections") {
+        smoke.reply("LoadSetupConnections", |ticket| {
+            Event::SetupConnectionsLoaded {
+                ticket,
+                result: Ok(fixture("district-connections.json")),
+            }
+        });
+    }
+    assert!(smoke.shown("setup_calls_mode"));
+    assert!(smoke.label("setup_calls_bookings").contains("Google"));
+    setup_choose(smoke, "setup_calls_mode", 1);
+    assert!(smoke.shown("setup_calls_app_needed"));
+    smoke
+        .mapped("setup_calls_ring")
+        .downcast::<adw::SpinRow>()
+        .expect("a spin row")
+        .set_value(25.0);
+    smoke.pump();
+    smoke.click("setup_calls_save_answering");
+    smoke.reply("SaveCallHandling", |ticket| Event::CallHandlingLoaded {
+        ticket,
+        result: Ok(serde_json::from_value(serde_json::json!({
+            "success": true, "callHandling": "app_first", "appRingSeconds": 25,
+        }))
+        .expect("a call handling answer")),
+    });
+    assert!(smoke.shown("setup_calls_saved"));
+    let on = smoke
+        .mapped("setup_calls_profiles")
+        .downcast::<adw::SwitchRow>()
+        .expect("a switch row")
+        .is_active();
+    setup_switch(smoke, "setup_calls_profiles", !on);
+    written(smoke, "SavePersona", Ok(()));
+    smoke.click("setup_calls_open_integrations");
+    let Effect::OpenUrl { url } = smoke.take("OpenUrl") else {
+        unreachable!()
+    };
+    assert!(url.ends_with("/integrations"), "{url}");
+    smoke.click("setup_calls_open_skills");
+    smoke.take("OpenUrl");
+    smoke.shot("63-setup-calls");
+    smoke.click("setup_calls_continue");
+    setup_saved(
+        smoke,
+        setup_state(
+            ["skipped", "done", "done", "done", "done", "todo"],
+            serde_json::json!({}),
+        ),
+    );
+
+    // Step 6: going live.
+    smoke.reply("LoadSetupForwardingCheck", |ticket| {
+        Event::SetupForwardingRead {
+            ticket,
+            result: Ok(fixture("district-forwarding-check.json")),
+        }
+    });
+    config_read(smoke, Ok(fixture("district-workspace-config.json")));
+    smoke.reply("LoadCallHandling", |ticket| Event::CallHandlingLoaded {
+        ticket,
+        result: Ok(fixture("district-call-handling.json")),
+    });
+    assert!(!smoke.subtitle("setup_golive_greeting").is_empty());
+    assert!(!smoke.subtitle("setup_golive_answers").is_empty());
+    smoke.type_into("setup_golive_mobile", "12");
+    smoke.click("setup_golive_call_me");
+    assert!(smoke.shown("setup_golive_mobile_error"));
+    smoke.type_into("setup_golive_mobile", "(416) 555-0142");
+    smoke.click("setup_golive_call_me");
+    smoke.reply("PlaceSetupTestCall", |ticket| Event::SetupTestCallPlaced {
+        ticket,
+        result: Err(server_error()),
+    });
+    assert!(smoke.shown("setup_golive_call_failed"));
+    smoke.click("setup_golive_call_me");
+    assert!(
+        !smoke.sensitive("setup_golive_call_me"),
+        "one call at a time"
+    );
+    smoke.reply("PlaceSetupTestCall", |ticket| Event::SetupTestCallPlaced {
+        ticket,
+        result: Ok(fixture("district-setup-test-call.json")),
+    });
+    assert!(smoke.shown("setup_golive_calling"));
+    assert!(!smoke.shown("setup_golive_call_failed"));
+    smoke.type_into("setup_golive_business_line", "(416) 555-0123");
+    setup_choose(smoke, "setup_golive_mode", 1);
+    assert!(smoke.shown("setup_golive_unanswered_note"));
+    smoke.click("setup_golive_start_check");
+    smoke.reply("StartSetupForwardingCheck", |ticket| {
+        Event::SetupForwardingRead {
+            ticket,
+            result: Ok(fixture("district-forwarding-check-start.json")),
+        }
+    });
+    assert!(smoke.shown("setup_golive_expect_call"));
+    assert!(smoke.shown("setup_golive_check_sentence"));
+    smoke.wait_over(district_core::setup::FORWARDING_POLL_INTERVAL);
+    smoke.reply("LoadSetupForwardingCheck", |ticket| {
+        Event::SetupForwardingRead {
+            ticket,
+            result: Ok(fixture("district-forwarding-check.json")),
+        }
+    });
+    assert!(smoke.shown("setup_golive_attempts"));
+    smoke.shot("64-setup-golive");
+    smoke.click("setup_golive_finish");
+    setup_saved(smoke, {
+        let mut done = setup_state(["done"; 6], serde_json::json!({}));
+        done.setup_progress.as_mut().expect("progress").completed_at =
+            Some("2026-12-11T10:00:00.000Z".into());
+        done
+    });
+    assert_eq!(
+        smoke.status_title("setup_ending"),
+        st::setup_finished_title(setup_words())
+    );
+    assert!(!smoke.shown("setup_finish_later"));
+    smoke.click("setup_done");
+    assert!(smoke.shown("setup_card") || smoke.shown("overview_page"));
+
+    // A member who is not the owner is told so, not shown a failure.
+    smoke.script.pending.borrow_mut().clear();
+    smoke.answer(Event::Navigate(Route::Setup));
+    let ticket = smoke.ticket("LoadSetupWizard");
+    smoke.answer(Event::SetupWizardLoaded {
+        ticket,
+        result: Err(ApiError::Forbidden(ErrorDetail::default())),
+    });
+    assert_eq!(
+        smoke.status_title("setup_ending"),
+        st::setup_not_owner_title(setup_words())
+    );
+    smoke.answer(Event::Navigate(Route::Setup));
+    smoke.click("setup_finish_later");
     smoke.script.pending.borrow_mut().clear();
 }
 

@@ -39,13 +39,13 @@
 # Linux x86_64 only, the one target a release ships.
 set -euo pipefail
 
-WEBRTC_SYS_BUILD_VERSION="0.3.21"
-WEBRTC_TAG="webrtc-a545de4"
+WEBRTC_SYS_BUILD_VERSION="0.3.22"
+WEBRTC_TAG="webrtc-a6e4448"
 # The release of this repository that holds the archive. The number after
 # "audio" counts builds for the same WEBRTC_TAG.
-RELEASE="libwebrtc-a545de4-audio-1"
+RELEASE="libwebrtc-a6e4448-audio-1"
 ARCHIVE="webrtc-linux-x64-release.zip"
-SHA256="d5344123e42e7bdc6717d080e9af654d662c051fa7462c1134a7dc4b0cbce31e"
+SHA256="c8c46573663f0183b8ad137b028d4e927fd358c008dcd2dee610fab3f8391729"
 URL="https://github.com/distronode-corporation/district-linux/releases/download/${RELEASE}/${ARCHIVE}"
 UNPACKED="linux-x64-release"
 

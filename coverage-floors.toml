@@ -36,5 +36,5 @@ floor = 100
 reason = "Measured, not a target: the Secret Service and XDG portal calls need a desktop session CI does not have."
 
 [crates.district-app]
-floor = 98
-reason = "Measured, not a target (98.81% on 2026-12-07, 393 lines left): the smoke test drives the real window under Xvfb, CI also runs the English-only build's unit tests, and scripts/run-app-once.sh starts the real binary once and quits it (#131), so the start-up wiring is measured. What is left there are its error arms (no home directory, no runtime, no keyring) and logind's and the portal's answers a CI session never gives; the `weak.upgrade() else return` guards in signal closures cannot fire once their page is gone, and the rest are a page's else paths no smoke step takes yet."
+floor = 99
+reason = "Measured, not a target (99.06% on 2026-12-11, 338 lines left): the smoke test drives the real window under Xvfb, CI also runs the English-only build's unit tests, and scripts/run-app-once.sh starts the real binary once and quits it (#131), so the start-up wiring is measured. What is left there are its error arms (no home directory, no runtime, no keyring) and logind's and the portal's answers a CI session never gives; the `weak.upgrade() else return` guards in signal closures cannot fire once their page is gone, and the rest are a page's else paths no smoke step takes yet."

@@ -41,10 +41,20 @@ shows, so it stays short; these entries move under it once 3.5.0 is released.
   and what is kept, confirming it is you as for two-step verification, then your account's
   email address, typed. A refusal says whether anything was deleted. After the deletion this
   computer is signed out, and the sign-in screen says the account was deleted.
+- The setup wizard, in the app (Finish setting up on the overview opened the web page in
+  your browser), as on the iPhone: six steps for the business, the number, the receptionist,
+  what callers should know, the calls and going live, each saved as you go, with Back, Skip
+  and Finish later. Reading your website fills in the business and keeps its services and
+  questions as drafts for step 4. Steps done on the web (the number page, skills,
+  integrations) open your browser, and the wizard reads its state again when you come back.
 
 ### Changed
 
 - district-core-rust 13.0.0, for two-step verification and the account's deletion.
+- district-core-rust 14.0.1, for the setup wizard. Calls are built on livekit 0.13.0 and this
+  repository's audio-only libwebrtc `a6e4448` build (`libwebrtc-a6e4448-audio-1`). Offline
+  reading stays off, as on 13.0.0, until the core lets the app ask when a screen shows saved
+  data (district-core-rust #145).
 
 ## [3.5.0] - 2026-12-10
 
