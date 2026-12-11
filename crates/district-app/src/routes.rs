@@ -5,7 +5,7 @@
 //! The sidebar, and each screen's title: presentation only. Which screens a
 //! member may open is the core's decision ([`Capabilities::allows`]).
 
-use crate::l10n::{core_text, lang, text};
+use crate::l10n::{core_text, lang, setup_text, text};
 use district_core::{Capabilities, Route, WorkspaceSection};
 
 /// A group of sidebar rows.
@@ -163,6 +163,7 @@ pub(crate) fn title(route: &Route) -> &'static str {
         Route::Devices => text::route_devices(lang()),
         Route::TwoStep => core_text::two_step_title(lang()),
         Route::DeleteAccount => core_text::delete_account_title(lang()),
+        Route::Setup => setup_text::setup_title(lang()),
         Route::Workspace(section) => match section {
             WorkspaceSection::Hub => text::route_workspace_settings(lang()),
             // District Studio's, named as the web's pages are.
@@ -214,6 +215,7 @@ mod tests {
             Route::Devices,
             Route::TwoStep,
             Route::DeleteAccount,
+            Route::Setup,
         ];
         routes.extend(WorkspaceSection::ALL.map(Route::Workspace));
         routes.extend(

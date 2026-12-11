@@ -20,6 +20,24 @@
   background-color: alpha(@accent_bg_color, 0.12);
 }
 
+.setup-segment {
+  min-height: 4px;
+  border-radius: 2px;
+  background-color: alpha(currentColor, 0.15);
+}
+
+.setup-segment.current {
+  background-color: @accent_bg_color;
+}
+
+.setup-segment.done {
+  background-color: @success_color;
+}
+
+.setup-segment.skipped {
+  background-color: alpha(currentColor, 0.4);
+}
+
 .read-only {
   padding: 2px 10px;
   border-radius: 999px;

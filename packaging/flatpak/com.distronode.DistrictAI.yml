@@ -163,6 +163,6 @@ modules:
       # The pin in scripts/fetch-libwebrtc.sh. Moving it moves both, and
       # scripts/check-pins.py fails CI while they differ.
       - type: file
-        url: https://github.com/distronode-corporation/district-linux/releases/download/libwebrtc-a545de4-audio-1/webrtc-linux-x64-release.zip
-        sha256: d5344123e42e7bdc6717d080e9af654d662c051fa7462c1134a7dc4b0cbce31e
+        url: https://github.com/distronode-corporation/district-linux/releases/download/libwebrtc-a6e4448-audio-1/webrtc-linux-x64-release.zip
+        sha256: c8c46573663f0183b8ad137b028d4e927fd358c008dcd2dee610fab3f8391729
         dest: libwebrtc

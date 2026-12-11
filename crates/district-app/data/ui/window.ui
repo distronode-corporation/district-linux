@@ -264,6 +264,14 @@ SPDX-License-Identifier: Apache-2.0
                                         </child>
                                         <child>
                                           <object class="GtkStackPage">
+                                            <property name="name">setup</property>
+                                            <property name="child">
+                                              <object class="DistrictSetupPage" id="setup_page"/>
+                                            </property>
+                                          </object>
+                                        </child>
+                                        <child>
+                                          <object class="GtkStackPage">
                                             <property name="name">delete-account</property>
                                             <property name="child">
                                               <object class="DistrictDeleteAccountPage" id="delete_account_page"/>

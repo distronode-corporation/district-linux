@@ -196,10 +196,15 @@ patches to the checkout it builds.
 When the LiveKit SDK moves to a webrtc-sys-build with a different libwebrtc,
 read that crate's `WEBRTC_TAG`, find the `livekit/rust-sdks` commit the tag names
 and the WebRTC commit its `.gclient` branch pointed at, and move the pins at the
-top of `scripts/build-libwebrtc.sh`. The script refuses a Cargo.lock whose
-webrtc-sys-build it is not pinned to, and refuses a recipe in which any of the
-three arguments or the `.gclient` branch no longer appears exactly once, so an
-upstream change fails the build instead of changing what it makes.
+top of `scripts/build-libwebrtc.sh`. Before it downloads anything, the script
+checks that the published crate of the pinned version names the tag
+`WEBRTC_COMMIT` abbreviates, and that LiveKit's tag of that name names
+`RUST_SDKS_COMMIT`. It takes a Cargo.lock at the pinned webrtc-sys-build or an
+older one, because the build for a new SDK has to be published before the core,
+and so this repository's lock, can move to that SDK; it refuses a newer one.
+It also refuses a recipe in which any of the three arguments or the `.gclient`
+branch no longer appears exactly once, so an upstream change fails the build
+instead of changing what it makes.
 
 ## Packaging
 

@@ -30,4 +30,4 @@ reason = "zvariant_derive unmaintained (merged into zbus 6), via zbus 5.19 from 
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0543"
-reason = "chrono unmaintained, all versions, no fixed release; not a vulnerability; via district-call (district-core-rust) -> livekit 0.10.1 -> livekit-data-stream, pbjson-types, only with the voice feature; migration tracked in #115; review by 2027-02-18"
+reason = "chrono unmaintained, all versions, no fixed release; not a vulnerability; via district-call (district-core-rust) -> livekit 0.13.0, livekit-data-stream, pbjson-types, only with the voice feature; migration tracked in #115; review by 2027-02-18"

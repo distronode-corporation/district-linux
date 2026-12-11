@@ -28,7 +28,7 @@ use crate::pages::upgraded;
 use crate::pages::{
     AccountPage, AnalyticsPage, BillingPage, CallBar, CallsPage, ContactsPage, DeleteAccountPage,
     DeskPage, DevicesPage, DialerPage, HqPage, InboxPage, MarketplacePage, OverviewPage, RoomsPage,
-    SchedulingAdminPage, SchedulingPage, Sends, SessionPage, SettingsPage, SupportPage,
+    SchedulingAdminPage, SchedulingPage, Sends, SessionPage, SettingsPage, SetupPage, SupportPage,
     TwoStepPage, VoiceDock, WorkflowsPage, draw_line, draw_spinner, in_contacts, in_desk,
     in_settings, in_support, report,
 };
@@ -121,6 +121,8 @@ mod imp {
         #[template_child]
         pub delete_account_page: TemplateChild<DeleteAccountPage>,
         #[template_child]
+        pub setup_page: TemplateChild<SetupPage>,
+        #[template_child]
         pub inbox_page: TemplateChild<InboxPage>,
         #[template_child]
         pub calls_page: TemplateChild<CallsPage>,
@@ -175,6 +177,7 @@ mod imp {
             DevicesPage::static_type();
             TwoStepPage::static_type();
             DeleteAccountPage::static_type();
+            SetupPage::static_type();
             InboxPage::static_type();
             CallsPage::static_type();
             ContactsPage::static_type();
@@ -303,6 +306,16 @@ impl DistrictWindow {
         imp.devices_page.set_sink(sink.clone());
         imp.two_step_page.set_sink(sink.clone());
         imp.delete_account_page.set_sink(sink.clone());
+        imp.setup_page.set_sink(sink.clone());
+        // Back from one of the web's pages the setup wizard opened: the
+        // window is active again, so the wizard reads itself again.
+        window.connect_is_active_notify(|window| {
+            if window.is_active() {
+                window.imp().setup_page.returned();
+            } else {
+                window.imp().setup_page.away();
+            }
+        });
         imp.inbox_page.set_sink(sink.clone());
         imp.calls_page.set_sink(sink.clone());
         imp.contacts_page.set_sink(sink.clone());
@@ -457,6 +470,9 @@ impl DistrictWindow {
         }
         if !showing(|route| *route == Route::DeleteAccount) {
             imp.delete_account_page.leave();
+        }
+        if !showing(|route| *route == Route::Setup) {
+            imp.setup_page.leave();
         }
         if !showing(in_desk) {
             imp.desk_page.leave();
@@ -614,6 +630,10 @@ impl DistrictWindow {
             Route::DeleteAccount => {
                 imp.page_stack.set_visible_child_name("delete-account");
                 imp.delete_account_page.update(&signed_in.delete_account);
+            }
+            Route::Setup => {
+                imp.page_stack.set_visible_child_name("setup");
+                imp.setup_page.update(signed_in);
             }
             Route::Inbox | Route::Thread { .. } => {
                 imp.page_stack.set_visible_child_name("inbox");
@@ -777,6 +797,9 @@ fn refresh_state(signed_in: &SignedIn) -> (bool, bool) {
         | Route::DeskSettings
         | Route::SupportRequest { .. }
         | Route::SchedulingAdmin(_) => (true, false),
+        // The wizard reads itself again on its own: on open, and on the
+        // return from one of the web's pages.
+        Route::Setup => (false, false),
         _ => (false, false),
     }
 }
