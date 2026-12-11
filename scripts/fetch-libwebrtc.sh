@@ -75,7 +75,11 @@ verified() {
 if ! verified; then
   rm -f "$archive"
   echo "downloading $URL" >&2
-  curl --fail --silent --show-error --location --retry 3 --output "$archive.part" "$URL"
+  # --retry-all-errors: plain --retry skips a connection reset mid-transfer (curl
+  # exit 56), which has failed a build. Safe, since the SHA-256 check below still
+  # decides what is used.
+  curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
+    --output "$archive.part" "$URL"
   mv "$archive.part" "$archive"
   if ! verified; then
     echo "$ARCHIVE does not match its pinned SHA-256 ($SHA256); refusing to use it." >&2
