@@ -23,11 +23,11 @@ A native GTK 4 and libadwaita desktop app for District AI, the AI voice receptio
 
 ```
 cd ~/Downloads    # or wherever your browser saved the .deb
-sudo apt install ./district-ai_3.4.0-1_amd64.deb
+sudo apt install ./district-ai_3.5.0-1_amd64.deb
 district-ai       # then press "Sign in with your browser"
 ```
 
-> **Status: 3.4.0 is the current release**, as a .deb and a Flatpak bundle for x86_64, both
+> **Status: 3.5.0 is the current release**, as a .deb and a Flatpak bundle for x86_64, both
 > with calls. A default build from source has everything but calls, and says so where calls
 > would be.
 
@@ -102,16 +102,16 @@ so does not depend on the distribution's versions.
 ## Install
 
 The current release is
-[3.4.0](https://github.com/distronode-corporation/district-linux/releases/latest).
+[3.5.0](https://github.com/distronode-corporation/district-linux/releases/latest).
 It carries two packages for x86_64, both with calls. Both link this project's
 own build of libwebrtc for calls, which leaves out the H.264 and H.265 codecs
 and FFmpeg (see [NOTICE](NOTICE)).
 
-- **`district-ai_3.4.0-1_amd64.deb`**, for Ubuntu 24.04, Debian 13 and newer.
+- **`district-ai_3.5.0-1_amd64.deb`**, for Ubuntu 24.04, Debian 13 and newer.
   Install it with apt, which also installs what it depends on:
 
   ```
-  sudo apt install ./district-ai_3.4.0-1_amd64.deb
+  sudo apt install ./district-ai_3.5.0-1_amd64.deb
   ```
 
   It depends on GTK 4, libadwaita, GTK's media backend and the GStreamer
@@ -120,12 +120,12 @@ and FFmpeg (see [NOTICE](NOTICE)).
   to keep your sign-in, the desktop portals, and a PulseAudio server (PipeWire's
   `pipewire-pulse`, which most desktops already run) for calls.
 
-- **`district-ai_3.4.0_x86_64.flatpak`**, for any distribution with Flatpak.
+- **`district-ai_3.5.0_x86_64.flatpak`**, for any distribution with Flatpak.
   It needs the Flathub remote, from which Flatpak fetches its runtime:
 
   ```
   flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-  flatpak install --user ./district-ai_3.4.0_x86_64.flatpak
+  flatpak install --user ./district-ai_3.5.0_x86_64.flatpak
   ```
 
   It runs sandboxed, with the network, your display, the GPU, PulseAudio,
@@ -154,7 +154,7 @@ through Sigstore by this repository's release workflow. Check it with the GitHub
 CLI:
 
 ```
-gh attestation verify district-ai_3.4.0-1_amd64.deb --repo distronode-corporation/district-linux \
+gh attestation verify district-ai_3.5.0-1_amd64.deb --repo distronode-corporation/district-linux \
   --signer-workflow distronode-corporation/district-linux/.github/workflows/release.yml
 ```
 
@@ -164,7 +164,7 @@ file rather than GitHub's attestation store by adding
 `--bundle district-ai_<version>.intoto.jsonl` to that command. The same command
 checks the Flatpak bundle.
 
-From the next release on, the release tag is an annotated tag signed with
+From 3.5.0 on, the release tag is an annotated tag signed with
 [gitsign](https://github.com/sigstore/gitsign): keyless Sigstore signing by
 this repository's tag workflow on the main commit a maintainer names, under
 its GitHub OIDC identity, with the signature recorded in Sigstore's public transparency log. There is no
