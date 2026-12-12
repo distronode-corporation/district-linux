@@ -36,7 +36,8 @@ scripts/                  check-version.py, check-pins.py,
                           workflows, CI and by hand; build-libwebrtc.sh, run by
                           libwebrtc.yml and by hand; make-ringtone.py, run by
                           hand.
-coverage-floors.toml      Each crate's line coverage floor (see Coverage below).
+coverage-floors.toml      Each crate's line and branch coverage floors (see
+                          Coverage below).
 ```
 
 Everything below the app that has no Linux in it lives in
@@ -648,7 +649,12 @@ What the floors mean:
 - A floor is the whole-number percentage of a crate's lines under `src/` that the
   tests must run; 100 means every line. Integration tests under `tests/` are not
   measured. Unit tests inside `src/` are, because stable Rust has no way to leave
-  them out. Only lines: branch coverage needs a nightly compiler.
+  them out.
+- A `branch_floor` is the same for branches. Branch coverage needs a nightly
+  compiler, so CI's `branches` job measures it on a pinned nightly and checks it
+  with `python3 scripts/check-coverage.py --branches <report>`, where the report
+  comes from the same commands with `cargo +<nightly> llvm-cov --branch` (see the
+  job in `.github/workflows/ci.yml`). Every crate needs both floors.
 - Only this workspace's two crates are measured. The core's crates are
   dependencies here, and District AI core for Rust holds them to their own
   floors (100, and 97 for the call engine's build).
@@ -757,8 +763,8 @@ A pull request that adds or changes functionality adds tests for it to the
 automated suite, and a bug fix adds a test that fails without the fix. A screen
 that changes is driven in the smoke test (see "The smoke test"), and decisions
 are tested in `district-core`, in the core's repository, wherever they can be.
-Line coverage is held to the floors in `coverage-floors.toml`, which only go up
-(see [Coverage](#coverage)).
+Line and branch coverage are held to the floors in `coverage-floors.toml`, which
+only go up (see [Coverage](#coverage)).
 
 ## Commits and pull requests
 
