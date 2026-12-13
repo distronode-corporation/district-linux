@@ -81,7 +81,7 @@ district-model = { workspace = true }
 # domain (src/l10n.rs). `gettext-system` takes gettext from glibc, so nothing of
 # GNU gettext is compiled or linked statically; without it the crate builds
 # GNU gettext from source (LGPL).
-gettext-rs = { version = "0.8.0", features = ["gettext-system"] }
+gettext-rs = { version = "0.9.0", features = ["gettext-system"] }
 gtk4 = { workspace = true }
 # Background mode (src/background.rs): the tray icon, a StatusNotifierItem
 # and its menu over D-Bus (pure Rust on zbus, no GTK 3 or libappindicator;
