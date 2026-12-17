@@ -11,6 +11,7 @@ matches a release tag.
                                                 # the AppStream metadata agree
     python3 scripts/check-version.py v0.1.0     # ...and with this tag
     python3 scripts/check-version.py 0.1.0      # a bare version works too
+    python3 scripts/check-version.py --self-test  # test release mentions without reading the tree
     python3 scripts/check-version.py --help     # show usage without checking the tree
 
 Where the version lives:
@@ -204,14 +205,52 @@ def release_mention_errors(released: str, name: str, text: str) -> list[str]:
     return errors
 
 
+def self_test() -> int:
+    """Check each release pattern against a snippet, without reading the tree."""
+    latest = "https://github.com/distronode-corporation/district-linux/releases/latest"
+    stale = "README.md:2 names 1.2.2 as the current release"
+    cases = [
+        # Each stale form stands alone so another match cannot hide a broken pattern.
+        ("current release", "1.2.3 is the current release", None),
+        ("old release", "# Install\n1.2.2 is the current release", stale),
+        ("old link", f"# Install\n[1.2.2]({latest})", stale),
+        ("old deb", "# Install\ndistrict-ai_1.2.2-1_amd64.deb", stale),
+        ("old Flatpak", "# Install\ndistrict-ai_1.2.2_x86_64.flatpak", stale),
+        ("current series", "1.2.x (the current release)", None),
+        ("old series", "1.1.x (the current release)", "README.md:1 supports 1.1.x as the current series"),
+        ("no mention", "# Install", "README.md no longer names the current release"),
+    ]
+    failures = 0
+    for label, text, expected in cases:
+        errors = release_mention_errors("1.2.3", "README.md", text)
+        if expected is None:
+            ok = not errors
+        else:
+            ok = len(errors) == 1 and errors[0].startswith(expected)
+        if not ok:
+            print(f"FAIL {label}: expected {expected!r}, got {errors!r}", file=sys.stderr)
+            failures += 1
+    if failures:
+        return 1
+    print(f"self-test passed: {len(cases)} cases")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="python3 scripts/check-version.py",
         description="Check that the workspace version is consistent.",
         allow_abbrev=False,
     )
-    parser.add_argument("tag", metavar="TAG", nargs="?", help="release tag, such as v0.1.0 or 0.1.0")
-    tag = parser.parse_args(argv[1:]).tag
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--self-test", action="store_true", help="test release mentions without reading the tree"
+    )
+    mode.add_argument("tag", metavar="TAG", nargs="?", help="release tag, such as v0.1.0 or 0.1.0")
+    args = parser.parse_args(argv[1:])
+    if args.self_test:
+        return self_test()
+    tag = args.tag
     if tag is not None and tag.startswith("-"):
         parser.error(f"unrecognized argument: {tag}")
 
