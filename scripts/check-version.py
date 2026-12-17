@@ -11,6 +11,7 @@ matches a release tag.
                                                 # the AppStream metadata agree
     python3 scripts/check-version.py v0.1.0     # ...and with this tag
     python3 scripts/check-version.py 0.1.0      # a bare version works too
+    python3 scripts/check-version.py --help     # show usage without checking the tree
 
 Where the version lives:
 
@@ -58,6 +59,7 @@ with no argument, and by the `guard` job in release.yml with the tag.
 
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 import tomllib
@@ -203,6 +205,16 @@ def release_mention_errors(released: str, name: str, text: str) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python3 scripts/check-version.py",
+        description="Check that the workspace version is consistent.",
+        allow_abbrev=False,
+    )
+    parser.add_argument("tag", metavar="TAG", nargs="?", help="release tag, such as v0.1.0 or 0.1.0")
+    tag = parser.parse_args(argv[1:]).tag
+    if tag is not None and tag.startswith("-"):
+        parser.error(f"unrecognized argument: {tag}")
+
     version, members = workspace()
     errors: list[str] = []
 
@@ -240,10 +252,7 @@ def main(argv: list[str]) -> int:
             text = (ROOT / name).read_text(encoding="utf-8")
             errors.extend(release_mention_errors(latest, name, text))
 
-    if len(argv) > 1:
-        # Accept `v0.1.0` and `0.1.0`. Anything else is a mistake worth stopping
-        # on rather than normalising away.
-        tag = argv[1]
+    if tag is not None:
         expected = tag[1:] if tag.startswith("v") else tag
         if expected != version:
             errors.append(f"the tree says {version} but the tag says {tag}")
@@ -256,7 +265,7 @@ def main(argv: list[str]) -> int:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
 
-    suffix = f" and tag {argv[1]}" if len(argv) > 1 else ""
+    suffix = "" if tag is None else f" and tag {tag}"
     print(f"\nversion {version} is consistent across the workspace{suffix}")
     return 0
 
