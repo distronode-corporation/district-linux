@@ -25,6 +25,7 @@ on:
   workflow_run:
     workflows:
       - CI
+      - CodeQL
       - Release
       - REUSE
       - Scorecard
