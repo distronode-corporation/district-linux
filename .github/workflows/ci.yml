@@ -396,6 +396,9 @@ jobs:
       - name: The version agrees across the workspace, CHANGELOG.md, the AppStream metadata, README.md and SECURITY.md
         run: python3 scripts/check-version.py
 
+      - name: The version checker handles help, invalid arguments and release tags
+        run: python3 scripts/test-check-version.py
+
       # The app's catalogs, crates/district-app/l10n/linux.toml and
       # scheduling.toml: valid and canonical, the Rust accessors and the
       # gettext catalogs generated from them current, and the vendored tools

@@ -578,6 +578,7 @@ cargo clippy --workspace --all-targets --locked --features district-app/gtk-test
 cargo test --workspace --locked --exclude district-app
 # then the app's tests, the smoke test and the store screenshots included, as "The smoke test" says
 python3 scripts/check-version.py
+python3 scripts/test-check-version.py
 python3 scripts/check-pins.py --self-test
 python3 scripts/check-pins.py      # asks GitHub about the core's tag; --offline skips that
 python3 scripts/check-public-hygiene.py --self-test
