@@ -611,6 +611,10 @@ workspace's crates and the `district-ai` binary compared byte for byte with the 
 `-D warnings`, so a warning is a failure. There is no formatting bot; run
 `cargo fmt --all` yourself.
 
+CodeQL analyses the Rust, the Python and the workflows in its own workflow,
+`.github/workflows/codeql.yml`, on every pull request, one from a fork included. A
+pull request needs its result to merge.
+
 ## Coverage
 
 CI measures line coverage while the tests run, with

@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: Distronode Corporation
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: CodeQL
+
+# Code scanning as a committed workflow ("advanced setup"), because GitHub's default
+# setup does not scan pull requests from forks, and main takes a pull request only with
+# a CodeQL result. It analyses what default setup did: the same three languages, none of
+# them built, with the extended security queries, under the same categories.
+#
+# A fork's pull request runs here with a read-only token and no secrets. The upload
+# still works: code scanning accepts a `pull_request` run's results for that pull
+# request without `security-events: write`. So `pull_request` is the trigger to keep,
+# and nothing here needs one that runs with this repository's own permissions.
+#
+# Code scanning refuses these uploads while default setup is on, so the two are never
+# used together.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+    types: [checks_requested]
+  schedule:
+    # Weekly, Monday, 30 minutes after audit.yml's, so new queries in a CodeQL release
+    # reach code that has not changed.
+    - cron: '17 7 * * 1'
+  workflow_dispatch:
+
+# Nothing at the top level; the job grants exactly what it needs.
+permissions: {}
+
+# As in ci.yml: a superseded pull request or merge-queue run is cancelled, and a run on
+# main finishes, because it is the record for its commit.
+concurrency:
+  group: codeql-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    # Rust takes about ten minutes, the other two about one.
+    timeout-minutes: 30
+    permissions:
+      contents: read # check out the code
+      security-events: write # upload the results (read-only on a fork's pull request, see above)
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, python, rust]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # `none` is the only build mode Rust has: CodeQL runs the crates' build scripts and
+      # macros, but no full build. Like default setup, it does so without the GTK
+      # development files.
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}
