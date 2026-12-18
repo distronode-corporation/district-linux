@@ -118,8 +118,10 @@ LiveKit call media and the crash reports.
   writes no other file.
 - **Files the user picks, and the clipboard**: an attachment is read through
   `gtk::FileDialog` (in a Flatpak, the file chooser portal), which hands the app only the
-  file chosen; a link or code goes on the clipboard only when its copy button is pressed,
-  and a secret is taken off it two minutes later if nothing else was copied since.
+  file chosen; the app puts a link or code on the clipboard only when its copy button is
+  pressed, though selectable text can also be copied by hand. A two-step key or recovery
+  code copied with its button is taken off the clipboard two minutes later if nothing else
+  was copied since.
 - **Sound and devices**: PulseAudio (or PipeWire's PulseAudio service) for call audio, and
   the GPU through `/dev/dri` for drawing.
 - **The Flatpak sandbox**: `packaging/flatpak/com.distronode.DistrictAI.yml` lists every
