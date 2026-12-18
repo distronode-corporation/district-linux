@@ -28,7 +28,12 @@ packaging/flatpak/        The Flatpak manifest and cargo-sources.json, the crate
                           builds from (see Packaging below).
 scripts/                  check-version.py, check-pins.py,
                           check-public-hygiene.py, check-coverage.py and
-                          check-screenshots.py, run by CI; check-fr-signoff.py,
+                          check-screenshots.py, run by CI;
+                          gen-l10n.py, which generates string accessors and
+                          gettext catalogs, and french-enabled.py, which
+                          reports whether Canadian French is enabled, both
+                          run by CI and the release; run-app-once.sh, which
+                          starts and quits the app in CI; check-fr-signoff.py,
                           run by the release; fetch-libwebrtc.sh,
                           run by voice.yml, the packages and by hand for a build
                           with calls; build-deb.sh, third-party-licenses.sh and
