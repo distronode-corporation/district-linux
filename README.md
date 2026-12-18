@@ -7,6 +7,7 @@
 # District AI for Linux
 
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15874/badge)](https://www.bestpractices.dev/projects/15874)
+[![OpenSSF Baseline](https://www.bestpractices.dev/projects/15874/baseline)](https://www.bestpractices.dev/projects/15874)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/distronode-corporation/district-linux/badge)](https://scorecard.dev/viewer/?uri=github.com/distronode-corporation/district-linux)
 [![Latest release](https://img.shields.io/github/v/release/distronode-corporation/district-linux?label=release)](https://github.com/distronode-corporation/district-linux/releases/latest)
 [![License: Apache-2.0](https://img.shields.io/github/license/distronode-corporation/district-linux)](LICENSE)
