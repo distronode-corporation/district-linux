@@ -116,11 +116,15 @@ LiveKit call media and the crash reports.
   application actions whose parameters carry ids only.
 - **Files**: those in "Where state lives", above, and the XDG autostart entry. The app
   writes no other file.
+- **Files the user picks, and the clipboard**: an attachment is read through
+  `gtk::FileDialog` (in a Flatpak, the file chooser portal), which hands the app only the
+  file chosen; a link or code goes on the clipboard only when its copy button is pressed,
+  and a secret is taken off it two minutes later if nothing else was copied since.
 - **Sound and devices**: PulseAudio (or PipeWire's PulseAudio service) for call audio, and
   the GPU through `/dev/dri` for drawing.
 - **The Flatpak sandbox**: `packaging/flatpak/com.distronode.DistrictAI.yml` lists every
-  permission (`finish-args`): the network, Wayland with X11 as the fallback, the GPU,
-  PulseAudio, logind and the tray watcher.
+  permission (`finish-args`): the network, shared IPC, Wayland with X11 as the fallback,
+  the GPU, PulseAudio, logind and the tray watcher.
 
 ## Testing seams
 
