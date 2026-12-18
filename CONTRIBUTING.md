@@ -777,6 +777,16 @@ are tested in `district-core`, in the core's repository, wherever they can be.
 Line and branch coverage are held to the floors in `coverage-floors.toml`, which
 only go up (see [Coverage](#coverage)).
 
+## Dependencies
+
+Dependencies are locked in `Cargo.lock`, and CI builds with `--locked`; the District AI core
+crates are pinned by git tag and `scripts/check-pins.py` holds every copy of that pin together.
+Dependabot proposes Cargo and GitHub Actions updates weekly, once a release is 7 days old. On
+every pull request cargo-deny checks advisories, licences and sources against `deny.toml`, and
+GitHub's dependency review runs. Choosing, pinning and tracking a dependency follows the
+organization's
+[dependency policy](https://github.com/distronode-corporation/.github/blob/main/GOVERNANCE.md#dependencies).
+
 ## Commits and pull requests
 
 Conventional Commits are not required. What is required is that the message says
@@ -786,9 +796,18 @@ that was wrong, the evidence, and what would have caught it.
 Pull requests run `.github/workflows/ci.yml`, and all of it must be green. Docs
 change in the same pull request as the behaviour they describe.
 
-By contributing you agree that your contribution is licensed under the Apache
-License 2.0, as section 5 of the licence provides. There is no CLA and no
-sign-off requirement.
+By contributing you agree that your contribution is licensed under the Apache License 2.0, as
+section 5 of the licence provides. There is no CLA.
+
+Every commit carries a [Developer Certificate of Origin](https://developercertificate.org/)
+sign-off: a `Signed-off-by:` line naming the commit's author, which `git commit -s` adds. It
+certifies that you wrote the change, or otherwise have the right to submit it under the project's
+licence. The `dco` check fails a pull request with a commit that lacks one; add it with
+`git commit --amend --no-edit -s` for the last commit, or `git rebase --signoff origin/main` for
+several, then `git push --force-with-lease`. Dependabot's commits in its own pull requests are
+exempt. The organization's
+[CONTRIBUTING.md](https://github.com/distronode-corporation/.github/blob/main/CONTRIBUTING.md#sign-off-developer-certificate-of-origin)
+has the details.
 
 How a change is reviewed and accepted, and who holds which role, is in the
 organization's
