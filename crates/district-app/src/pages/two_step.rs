@@ -497,14 +497,16 @@ mod tests {
             .map(Into::into)
     }
 
-    /// Runs the main loop for `time`. The last iteration comes after `time` is
-    /// up, so a timer that is already due by then has been dispatched.
+    /// Runs the main loop for `time`. The deadline is read before each
+    /// iteration and the loop ends only after an iteration that began once
+    /// `time` was up, so a timer already due by then has been dispatched.
     fn run_for(time: Duration) {
         let context = glib::MainContext::default();
         let until = Instant::now() + time;
         loop {
+            let done = Instant::now() >= until;
             context.iteration(false);
-            if Instant::now() >= until {
+            if done {
                 break;
             }
             std::thread::sleep(Duration::from_millis(5));
