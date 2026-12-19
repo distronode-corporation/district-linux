@@ -94,6 +94,40 @@ under the app's own session. A call answered or placed hands its media credentia
 Inside the Flatpak the XDG directories are the sandbox's own, under
 `~/.var/app/com.distronode.DistrictAI/`.
 
+## External interfaces
+
+Everything the app exchanges with anything outside its own process, and where each is
+defined. The service-facing ones come from District AI core for Rust, whose ARCHITECTURE.md
+("External interfaces") describes them: the District AI HTTP API at
+`https://www.distronode.com`, the live telemetry WebSocket, sign-in through the browser, the
+LiveKit call media and the crash reports.
+
+- **Command line**: `district-ai [URI...]` (`Exec=district-ai %U`). A `districtai://` URI
+  given to a second copy is passed to the running one, which is a `GApplication`;
+  `--gapplication-service` starts it with no window, as the login autostart entry does.
+- **URL scheme**: `x-scheme-handler/districtai` in the desktop entry
+  (`crates/district-app/data/com.distronode.DistrictAI.desktop`), for `districtai://auth`
+  (the browser sign-in's return) and `districtai://handoff`.
+- **D-Bus**: the app is D-Bus activatable as `com.distronode.DistrictAI`; it talks to logind
+  (`org.freedesktop.login1`, on the system bus) for sleep and wake, the Secret Service (or,
+  in a Flatpak, the secret portal) for the session, the Background portal inside a Flatpak,
+  and `org.kde.StatusNotifierWatcher` for the tray item (`ksni`).
+- **Desktop notifications**, sent through `GApplication`; a notification's buttons are
+  application actions whose parameters carry ids only.
+- **Files**: those in "Where state lives", above, and the XDG autostart entry. The app
+  writes no other file.
+- **Files the user picks, and the clipboard**: an attachment is read through
+  `gtk::FileDialog` (in a Flatpak, the file chooser portal), which hands the app only the
+  file chosen; the app puts a link or code on the clipboard only when its copy button is
+  pressed, though selectable text can also be copied by hand. A two-step key or recovery
+  code copied with its button is taken off the clipboard two minutes later if nothing else
+  was copied since.
+- **Sound and devices**: PulseAudio (or PipeWire's PulseAudio service) for call audio, and
+  the GPU through `/dev/dri` for drawing.
+- **The Flatpak sandbox**: `packaging/flatpak/com.distronode.DistrictAI.yml` lists every
+  permission (`finish-args`): the network, shared IPC, Wayland with X11 as the fallback,
+  the GPU, PulseAudio, logind and the tray watcher.
+
 ## Testing seams
 
 The core is tested in its own repository against recorded contract fixtures, and this app's tests
