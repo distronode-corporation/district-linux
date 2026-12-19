@@ -47,7 +47,8 @@ harness = false
 required-features = ["gtk-tests"]
 
 [features]
-# Builds the smoke test. Nothing in the app itself changes.
+# Builds the smoke test and the unit tests that need a display. Nothing in the
+# app itself changes.
 gtk-tests = []
 # Calls: the LiveKit call engine in place of the one that joins nothing. Off by
 # default, because it links libwebrtc (see "Building with calls" in

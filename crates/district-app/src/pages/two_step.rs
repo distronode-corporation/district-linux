@@ -44,6 +44,11 @@ thread_local! {
 /// [`CLIPBOARD_LIFETIME`], unless something else was copied since. Copying
 /// the same text again starts the time again.
 pub(crate) fn copy_for_a_while(widget: &impl IsA<gtk::Widget>, text: &str) {
+    copy_for(widget, text, CLIPBOARD_LIFETIME);
+}
+
+/// [`copy_for_a_while`], taken off again after `lifetime`.
+fn copy_for(widget: &impl IsA<gtk::Widget>, text: &str, lifetime: Duration) {
     let clipboard = widget.as_ref().clipboard();
     clipboard.set_text(text);
     let copied = glib::GString::from(text);
@@ -51,7 +56,7 @@ pub(crate) fn copy_for_a_while(widget: &impl IsA<gtk::Widget>, text: &str) {
         copies.set(copies.get() + 1);
         copies.get()
     });
-    glib::timeout_add_local_once(CLIPBOARD_LIFETIME, move || {
+    glib::timeout_add_local_once(lifetime, move || {
         // Only what this app put there, only while it is still that, and only
         // if this app has copied nothing since.
         if COPIES.with(std::cell::Cell::get) == this_copy
@@ -471,5 +476,62 @@ impl TwoStepPage {
             confirm.upcast(),
             back.upcast(),
         ]
+    }
+}
+
+/// The clipboard needs a display, so these run only with the `gtk-tests`
+/// feature, under Xvfb as CI runs the app's tests. GTK takes the thread it is
+/// started on, so the cases share one test.
+#[cfg(all(test, feature = "gtk-tests"))]
+mod tests {
+    use std::time::Instant;
+
+    use super::*;
+
+    fn clipboard_text(widget: &gtk::Label) -> Option<String> {
+        widget
+            .clipboard()
+            .content()
+            .and_then(|content| content.value(glib::Type::STRING).ok())
+            .and_then(|value| value.get::<glib::GString>().ok())
+            .map(Into::into)
+    }
+
+    /// Runs the main loop for `time`.
+    fn run_for(time: Duration) {
+        let context = glib::MainContext::default();
+        let until = Instant::now() + time;
+        while Instant::now() < until {
+            context.iteration(false);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn a_copy_is_taken_off_after_its_lifetime_unless_replaced() {
+        gtk::init().expect("a display, as under Xvfb");
+        let widget = gtk::Label::new(None);
+        let lifetime = Duration::from_millis(100);
+
+        copy_for(&widget, "first", lifetime);
+        assert_eq!(clipboard_text(&widget).as_deref(), Some("first"));
+        run_for(lifetime * 3);
+        assert_eq!(clipboard_text(&widget), None, "taken off");
+
+        // Copied again before the first copy's time is up: the first timer
+        // leaves the second copy alone, and the second takes it off.
+        copy_for(&widget, "second", lifetime);
+        run_for(lifetime / 2);
+        copy_for(&widget, "third", lifetime * 4);
+        run_for(lifetime);
+        assert_eq!(clipboard_text(&widget).as_deref(), Some("third"));
+        run_for(lifetime * 4);
+        assert_eq!(clipboard_text(&widget), None);
+
+        // Something copied since that is not this app's copy stays.
+        copy_for(&widget, "fourth", lifetime);
+        widget.clipboard().set_text("typed elsewhere");
+        run_for(lifetime * 3);
+        assert_eq!(clipboard_text(&widget).as_deref(), Some("typed elsewhere"));
     }
 }

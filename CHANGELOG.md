@@ -55,6 +55,9 @@ shows, so it stays short; these entries move under it once 3.5.0 is released.
   repository's audio-only libwebrtc `a6e4448` build (`libwebrtc-a6e4448-audio-1`). Offline
   reading stays off, as on 13.0.0, until the core lets the app ask when a screen shows saved
   data (district-core-rust #145).
+- Booking, Developer: a new API key or webhook signing secret you copy is taken off the
+  clipboard after two minutes, as the two-step key and codes are, if nothing else was copied
+  since.
 
 ## [3.5.0] - 2026-12-10
 
