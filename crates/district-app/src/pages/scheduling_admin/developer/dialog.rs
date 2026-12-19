@@ -15,8 +15,9 @@
 //! A key just made, and a webhook's signing secret just made, are shown once
 //! in the dialog that made them, with a button that copies it: the value goes
 //! to the clipboard only when that button is pressed, read from the label it
-//! is shown in. It is never logged or kept here, and the label is emptied
-//! when the dialog goes; the core forgets it as the dialog closes.
+//! is shown in, and is taken off the clipboard two minutes later if nothing
+//! else was copied since. It is never logged or kept here, and the label is
+//! emptied when the dialog goes; the core forgets it as the dialog closes.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -36,6 +37,7 @@ use crate::gtk;
 use crate::l10n::{lang, text};
 use crate::pages::scheduling_admin::common::{badge, write_line};
 use crate::pages::shared::{draw_line, draw_spinner, plain_label, wrap_bound_title};
+use crate::pages::two_step::copy_for_a_while;
 use crate::pages::workflows::tone_class;
 
 /// What a dialog's controls send: an event, to the pane's sink.
@@ -204,7 +206,7 @@ impl Reveal {
         let shown = value.clone();
         let copy_send = Rc::clone(send);
         copy.connect_clicked(move |button| {
-            button.clipboard().set_text(&shown.text());
+            copy_for_a_while(button, &shown.text());
             if let Some(event) = &copied {
                 copy_send(developer_event(event.clone()));
             }
