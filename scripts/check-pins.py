@@ -393,6 +393,8 @@ def self_test() -> int:
     expect = {
         "Cargo.lock holds every core crate at another commit": f"{SOURCES} fetches the core at ['{commit}'], not once at {other_commit}",
     }
+    unknown = set(expect) - {name for name, _, _ in cases}
+    assert not unknown, f"expect names no case: {sorted(unknown)}; update the self-test"
     failures = 0
     for name, texts, should_fail in cases:
         errors = check(texts)
