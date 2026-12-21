@@ -376,16 +376,27 @@ def self_test() -> int:
             True,
         ),
         ("Cargo.lock holds one core crate at another commit", changed(LOCK, commit, other_commit), True),
-        ("Cargo.lock holds every core crate at another commit", changed(LOCK, commit, other_commit, 7), True),
+        # Every copy of the commit moves, the transitive district-l10n included, so the lock is
+        # consistent and only the comparison with cargo-sources.json can catch it (see `expect`).
+        (
+            "Cargo.lock holds every core crate at another commit",
+            changed(LOCK, commit, other_commit, tree[LOCK].count(commit)),
+            True,
+        ),
         ("Cargo.lock holds the core at another tag", changed(LOCK, f"?tag={core_tag}#", f"?tag={core_tag}9#"), True),
         ("deny.toml does not allow the core's repository", changed(DENY, f'allow-git = ["{CORE_URL}"]', "allow-git = []"), True),
         ("cargo-sources.json fetches another commit", changed(SOURCES, f'"commit": "{commit}"', f'"commit": "{other_commit}"'), True),
         ("cargo-sources.json points Cargo at another tag", changed(SOURCES, f'tag = \\"{core_tag}\\"', f'tag = \\"{core_tag}9\\"'), True),
     ]
+    # A case named here must fail with this first error, not just any error: otherwise a case
+    # that trips an earlier check passes without reaching the one it is named for.
+    expect = {
+        "Cargo.lock holds every core crate at another commit": f"{SOURCES} fetches the core at ['{commit}'], not once at {other_commit}",
+    }
     failures = 0
     for name, texts, should_fail in cases:
         errors = check(texts)
-        ok = bool(errors) == should_fail
+        ok = bool(errors) == should_fail and (name not in expect or (bool(errors) and errors[0].startswith(expect[name])))
         failures += not ok
         got = errors[0] if errors else "no error"
         print(f"  {'pass' if ok else 'FAIL'}  {name}: {got}")

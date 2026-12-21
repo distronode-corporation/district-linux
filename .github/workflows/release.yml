@@ -172,7 +172,7 @@ jobs:
         run: python3 scripts/check-version.py "$GITHUB_REF_NAME"
 
       # District AI core for Rust, which the app is built on: one tag for all
-      # seven crates, Cargo.lock at the commit that tag names on GitHub now,
+      # its crates, Cargo.lock at the commit that tag names on GitHub now,
       # the Flatpak's sources at that commit, and the copied scripts matching
       # the core's. A release built while the tag and the lock file disagreed
       # would ship a core nobody can find again by its tag.
