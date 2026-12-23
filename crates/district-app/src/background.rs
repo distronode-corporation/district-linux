@@ -34,8 +34,8 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use ashpd::desktop::ResponseError;
 use ashpd::desktop::background::{
@@ -102,11 +102,37 @@ pub struct DesktopBackground {
     autostart_dir: PathBuf,
     /// Whether the portal has been told the app runs in the background.
     told: AtomicBool,
-    /// Whether the portal has been asked to let the app run with no window,
-    /// which each request does, the member's own about login included.
-    asked: AtomicBool,
+    /// The requests to let the app run with no window, which the member's own
+    /// about login are too.
+    requests: Arc<Mutex<Requests>>,
     /// The way to the main thread, from [`Background::start`] on.
     bridge: OnceLock<UiBridge>,
+}
+
+/// The requests made of the Background portal, numbered from 1 in the order
+/// they were made. Their answers can come in another order.
+#[derive(Debug, Default)]
+struct Requests {
+    /// How many were made, which is the last one's number.
+    made: u64,
+    /// How many are waited for.
+    waiting: u64,
+    /// The latest one the portal answered; 0 before any.
+    answered: u64,
+}
+
+impl Requests {
+    /// Counts one more request, and returns its number.
+    fn make(&mut self) -> u64 {
+        self.made += 1;
+        self.waiting += 1;
+        self.made
+    }
+
+    /// Whether the portal has been asked: it has answered, or may still.
+    fn asked(&self) -> bool {
+        self.waiting > 0 || self.answered > 0
+    }
 }
 
 impl DesktopBackground {
@@ -124,7 +150,7 @@ impl DesktopBackground {
             config_dir,
             autostart_dir,
             told: AtomicBool::new(false),
-            asked: AtomicBool::new(false),
+            requests: Arc::default(),
             bridge: OnceLock::new(),
         }
     }
@@ -133,7 +159,8 @@ impl DesktopBackground {
     /// start it at login or not; the first request may ask the member.
     /// What it answers is kept, and the main thread told.
     fn request_background(&self, autostart: bool) {
-        self.asked.store(true, Ordering::Relaxed);
+        let requests = Arc::clone(&self.requests);
+        let number = lock(&requests).make();
         let config_dir = self.config_dir.clone();
         let bridge = self.bridge.get().cloned();
         let reason = text::background_portal_reason(lang()).to_owned();
@@ -152,6 +179,8 @@ impl DesktopBackground {
             answered(
                 &config_dir,
                 bridge.as_ref(),
+                &requests,
+                number,
                 answer.map(|answer| answer.auto_start()),
             );
         });
@@ -185,8 +214,10 @@ impl Background for DesktopBackground {
             return;
         }
         // Not again after the member's own request: asked now, this one would
-        // carry the setting from before that one's answer, and undo it.
-        if !self.asked.load(Ordering::Relaxed) {
+        // carry the setting from before that one's answer, and undo it. One that
+        // failed with no answer does not count.
+        let asked = lock(&self.requests).asked();
+        if !asked {
             self.request_background(self.starts_at_login());
         }
         let status = text::background_status(lang()).to_owned();
@@ -229,22 +260,42 @@ fn report(changed: io::Result<()>) {
     }
 }
 
-/// Keeps under `dir` what the portal answered, whether the app now starts at
+/// The requests, whatever happened to a thread that held them.
+fn lock(requests: &Mutex<Requests>) -> std::sync::MutexGuard<'_, Requests> {
+    requests.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Keeps under `dir` what the portal answered to request `number`, whether the app now starts at
 /// login, and tells the main thread through `bridge`.
 ///
 /// A member's no, or the permission taken away in the desktop's settings, is
 /// off: before xdg-desktop-portal 1.22 it removes the autostart entry whatever
 /// was asked. (1.22 leaves an entry from before the permission was taken away,
 /// and has no way to say so.) With no answer at all, or a failure to change the
-/// entry, the setting stays as it was.
-fn answered(dir: &Path, bridge: Option<&UiBridge>, answer: ashpd::Result<bool>) {
+/// entry, the setting stays as it was. So does it when a later request was
+/// answered first.
+fn answered(
+    dir: &Path,
+    bridge: Option<&UiBridge>,
+    requests: &Mutex<Requests>,
+    number: u64,
+    answer: ashpd::Result<bool>,
+) {
     let starts = match answer {
         Ok(starts) => Some(starts),
         Err(ashpd::Error::Response(ResponseError::Cancelled)) => Some(false),
         Err(_) => None,
     };
-    if let Some(starts) = starts {
-        report(mark(dir, starts));
+    {
+        // Held while the file changes, so that two answers cannot cross.
+        let mut requests = lock(requests);
+        requests.waiting -= 1;
+        if let Some(starts) = starts
+            && number > requests.answered
+        {
+            requests.answered = number;
+            report(mark(dir, starts));
+        }
     }
     if let Some(bridge) = bridge {
         bridge.start_at_login_answered();
@@ -286,13 +337,17 @@ pub(crate) fn autostart_entry() -> String {
 }
 
 /// Writes [`autostart_entry`] under `dir`, whole or not at all: an entry
-/// that is there says the app starts at login.
+/// that is there says the app starts at login. It is written beside its place
+/// and moved there, so an entry already there stays if that fails.
 fn write_autostart(dir: &Path) -> io::Result<()> {
     std::fs::create_dir_all(dir)?;
     let path = autostart_path(dir);
-    std::fs::write(&path, autostart_entry()).inspect_err(|_| {
-        std::fs::remove_file(&path).ok();
-    })
+    let part = path.with_extension("desktop.part");
+    std::fs::write(&part, autostart_entry())
+        .and_then(|()| std::fs::rename(&part, &path))
+        .inspect_err(|_| {
+            std::fs::remove_file(&part).ok();
+        })
 }
 
 /// Removes the autostart entry under `dir`.
@@ -492,6 +547,10 @@ mod tests {
         );
         background.set_starts_at_login(false);
         assert!(background.starts_at_login(), "nothing was removed");
+        // Nor can it be replaced: it stays, and nothing is left beside it.
+        assert!(write_autostart(&autostart_dir).is_err());
+        assert!(background.starts_at_login(), "what was there stays");
+        assert_eq!(std::fs::read_dir(&autostart_dir).unwrap().count(), 1);
         std::fs::remove_file(&blocked).ok();
         std::fs::remove_dir_all(&config_dir).ok();
         std::fs::remove_dir_all(&autostart_dir).ok();
@@ -529,15 +588,66 @@ mod tests {
             (Ok(false), false),
         ] {
             let said = format!("{answer:?}");
-            answered(&config_dir, Some(&bridge), answer);
+            let number = lock(&background.requests).make();
+            answered(
+                &config_dir,
+                Some(&bridge),
+                &background.requests,
+                number,
+                answer,
+            );
             assert_eq!(background.starts_at_login(), on, "{said}");
             let command = commands.try_recv().expect("the main thread is told");
             assert_eq!(format!("{command:?}"), "StartAtLoginAnswered");
         }
         // With nobody to tell, it is kept all the same.
-        answered(&config_dir, None, Ok(true));
+        let requests = &background.requests;
+        let number = lock(requests).make();
+        answered(&config_dir, None, requests, number, Ok(true));
+        assert!(background.starts_at_login());
+        // Turned off and on again, with the answers in the other order: the
+        // later request's stands.
+        let off = lock(requests).make();
+        let on = lock(requests).make();
+        answered(&config_dir, None, requests, on, Ok(true));
+        answered(&config_dir, None, requests, off, Ok(false));
         assert!(background.starts_at_login());
         assert!(!autostart_dir.exists(), "the entry is the portal's");
         std::fs::remove_dir_all(&config_dir).ok();
+    }
+
+    #[test]
+    fn closing_the_window_asks_unless_the_portal_was_asked() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("a runtime");
+        let failed = || Err(ashpd::Error::Response(ResponseError::Other));
+        // What came of the member's own request before the window closed, if
+        // there was one, and how many were made once it had. The runtime never
+        // runs, so nothing is asked of this machine's desktop.
+        for (own, made) in [
+            (None, 1),
+            (Some(None), 1),
+            (Some(Some(Ok(true))), 1),
+            (Some(Some(failed())), 2),
+        ] {
+            let said = format!("{own:?}");
+            let config_dir = temp("closed-config");
+            let background = DesktopBackground::new(
+                runtime.handle().clone(),
+                true,
+                config_dir.clone(),
+                temp("closed-autostart"),
+            );
+            if let Some(answer) = own {
+                background.set_starts_at_login(true);
+                if let Some(answer) = answer {
+                    answered(&config_dir, None, &background.requests, 1, answer);
+                }
+            }
+            background.backgrounded();
+            assert_eq!(lock(&background.requests).made, made, "{said}");
+            std::fs::remove_dir_all(&config_dir).ok();
+        }
     }
 }

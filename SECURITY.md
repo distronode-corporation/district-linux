@@ -235,7 +235,9 @@ desktop's devices through a sound server, and reconnecting.
   `district-ai --gapplication-service` with no window, and removes it when the
   setting is turned off. The setting shows what is in force: outside a Flatpak,
   whether that entry is there; inside one, the portal's last answer, which a
-  marker file in the app's configuration folder remembers.
+  marker file in the app's configuration folder remembers. With
+  xdg-desktop-portal 1.22 or later, an entry from before the permission was
+  taken away can stay although the setting shows off.
 - A call is rung on the desktop by a `call_ringing` event on the workspace's live
   socket. It carries ids only: the call, and the user ids of the members it
   rings through a desktop. It reaches every socket open on the workspace, so
