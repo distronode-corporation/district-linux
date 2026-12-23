@@ -1602,7 +1602,8 @@ fn account_and_devices(smoke: &Smoke) {
     smoke.shot("06-account");
 
     // Start at login: off until turned on; on, an autostart entry that starts
-    // the app with no window, and off again, none.
+    // the app with no window, and off again, none. The entry is the setting:
+    // the marker is for a sandbox, where the entry cannot be seen.
     let (config_dir, autostart_dir) = &smoke.background_dirs;
     let entry = autostart_dir.join(format!("{APP_ID}.desktop"));
     let marker = config_dir.join(START_AT_LOGIN_MARKER);
@@ -1613,7 +1614,6 @@ fn account_and_devices(smoke: &Smoke) {
     assert!(!row.is_active() && !entry.exists() && !marker.exists());
     row.set_active(true);
     smoke.pump();
-    assert!(marker.exists());
     let written = fs::read_to_string(&entry).expect("the autostart entry");
     assert!(written.contains(&format!("\nExec={}\n", AUTOSTART_COMMAND.join(" "))));
     assert_eq!(
@@ -1623,10 +1623,29 @@ fn account_and_devices(smoke: &Smoke) {
             .and_then(|state| state.get::<bool>()),
         Some(true)
     );
+    assert!(row.is_active() && !marker.exists());
     row.set_active(false);
     smoke.pump();
     assert!(!entry.exists() && !marker.exists());
     assert!(!row.is_active());
+    // An entry that cannot be written (a file is in its folder's place) leaves
+    // the switch off.
+    fs::remove_dir_all(autostart_dir).unwrap();
+    fs::write(autostart_dir, "").unwrap();
+    row.set_active(true);
+    smoke.pump();
+    assert!(!row.is_active(), "nothing was written");
+    fs::remove_file(autostart_dir).unwrap();
+    // An answer that comes later, as the Background portal's does, is drawn
+    // when it comes.
+    fs::create_dir_all(autostart_dir).unwrap();
+    fs::write(&entry, &written).unwrap();
+    smoke.bridge.start_at_login_answered();
+    smoke.pump();
+    assert!(row.is_active(), "what is in force");
+    row.set_active(false);
+    smoke.pump();
+    assert!(!row.is_active() && !entry.exists());
 
     // Send crash reports: off, as the first start's question was answered;
     // on hands the reporter the consent and keeps it, and off again takes it

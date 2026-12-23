@@ -46,6 +46,9 @@ pub enum UiCommand {
     Resumed,
     /// Quit, from the tray: as the window's Quit does.
     Quit,
+    /// The desktop has answered whether the app may start at login: show
+    /// what is now in force.
+    StartAtLoginAnswered,
 }
 
 impl fmt::Debug for UiCommand {
@@ -60,6 +63,7 @@ impl fmt::Debug for UiCommand {
             Self::Suspending { .. } => f.write_str("Suspending"),
             Self::Resumed => f.write_str("Resumed"),
             Self::Quit => f.write_str("Quit"),
+            Self::StartAtLoginAnswered => f.write_str("StartAtLoginAnswered"),
         }
     }
 }
@@ -80,6 +84,11 @@ impl UiBridge {
     /// Asks the app to quit, as the window's Quit does: the tray's Quit.
     pub fn quit(&self) {
         self.send(UiCommand::Quit);
+    }
+
+    /// Says that the desktop has answered whether the app may start at login.
+    pub fn start_at_login_answered(&self) {
+        self.send(UiCommand::StartAtLoginAnswered);
     }
 
     fn send(&self, command: UiCommand) {
@@ -168,15 +177,22 @@ mod tests {
         bridge.stop_ringtone();
         bridge.present_window();
         bridge.quit();
+        bridge.start_at_login_answered();
         let shown: Vec<String> = std::iter::from_fn(|| receiver.try_recv().ok())
             .map(|command| format!("{command:?}"))
             .collect();
-        assert_eq!(shown.len(), 6, "{shown:?}");
+        assert_eq!(shown.len(), 7, "{shown:?}");
         assert!(shown[0].starts_with("Notify(Notification { id: \"message:m1\""));
         assert_eq!(shown[1], "Withdraw(\"message:m1\")");
         assert_eq!(
             shown[2..],
-            ["StartRingtone", "StopRingtone", "PresentWindow", "Quit"]
+            [
+                "StartRingtone",
+                "StopRingtone",
+                "PresentWindow",
+                "Quit",
+                "StartAtLoginAnswered"
+            ]
         );
     }
 

@@ -59,6 +59,13 @@ shows, so it stays short; these entries move under it once 3.5.0 is released.
   clipboard after two minutes, as the two-step key and codes are, if nothing else was copied
   since.
 
+### Fixed
+
+- Start at login shows what is in force. The switch stayed on when the autostart entry
+  could not be written, and off when it could not be removed. In the Flatpak it changed
+  before the desktop had answered; it now changes with the answer, and is off when the
+  desktop refuses (#165).
+
 ## [3.5.0] - 2026-12-10
 
 Two-step verification and Delete account, in the app's account settings.

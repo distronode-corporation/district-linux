@@ -117,8 +117,9 @@ mod imp {
                         Some(&on.to_variant()),
                     )
                     .ok();
-                    // What was kept, which a folder that cannot be written
-                    // leaves as it was.
+                    // What is in force, which a folder that cannot be written
+                    // leaves as it was, and so does the Background portal
+                    // until it answers; the answer draws the page again.
                     row.set_active(page.starts_at_login().unwrap_or_default());
                 }
             });
