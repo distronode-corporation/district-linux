@@ -465,6 +465,15 @@ impl Controller {
                     app.activate_action("quit", None);
                 }
             }
+            UiCommand::StartAtLoginAnswered => {
+                let action = app
+                    .and_then(|app| app.lookup_action(START_AT_LOGIN_ACTION))
+                    .and_downcast::<gio::SimpleAction>();
+                if let Some(action) = action {
+                    action.set_state(&self.background.starts_at_login().to_variant());
+                }
+                self.render();
+            }
         }
     }
 

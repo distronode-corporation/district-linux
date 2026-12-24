@@ -28,12 +28,16 @@
 //!   inside a Flatpak, the Background portal writes the autostart entry
 //!   (`RequestBackground` with `autostart`); outside, the app writes an XDG
 //!   autostart entry itself. Either starts `district-ai
-//!   --gapplication-service`, which registers the app without a window.
+//!   --gapplication-service`, which registers the app without a window. The
+//!   setting says what is in force: outside a Flatpak it is whether the entry
+//!   is there, and inside one it changes when the portal has answered.
 
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
+use ashpd::desktop::ResponseError;
 use ashpd::desktop::background::{
     Background as BackgroundPortal, BackgroundProxy, SetStatusOptions,
 };
@@ -53,10 +57,11 @@ pub(crate) const START_AT_LOGIN_ACTION: &str = "start-at-login";
 /// with no window.
 pub const AUTOSTART_COMMAND: [&str; 2] = ["district-ai", "--gapplication-service"];
 
-/// The file in the app's own configuration folder whose presence says that
-/// the member turned "Start at login" on. Inside a Flatpak the autostart
-/// entry the portal writes is outside the sandbox, so the setting is kept
-/// here as well.
+/// The file in the app's own configuration folder whose presence says,
+/// inside a Flatpak, that the app starts at login: the autostart entry the
+/// portal writes is outside the sandbox, where the app cannot look for it, so
+/// the portal's last answer is kept here. Outside a sandbox the entry itself
+/// is the setting, and this file is neither read nor written.
 pub const START_AT_LOGIN_MARKER: &str = "start-at-login";
 
 /// Whether the app keeps running with no window in `session`: while a
@@ -77,7 +82,9 @@ pub trait Background {
     fn backgrounded(&self);
     /// Whether the app starts at login.
     fn starts_at_login(&self) -> bool;
-    /// Turns starting at login on or off.
+    /// Turns starting at login on or off. [`Self::starts_at_login`] says what
+    /// came of it: at once, or, where the desktop is asked, once it has
+    /// answered, which the bridge given to [`Self::start`] then reports.
     fn set_starts_at_login(&self, on: bool);
 }
 
@@ -95,6 +102,37 @@ pub struct DesktopBackground {
     autostart_dir: PathBuf,
     /// Whether the portal has been told the app runs in the background.
     told: AtomicBool,
+    /// The requests to let the app run with no window, which the member's own
+    /// about login are too.
+    requests: Arc<Mutex<Requests>>,
+    /// The way to the main thread, from [`Background::start`] on.
+    bridge: OnceLock<UiBridge>,
+}
+
+/// The requests made of the Background portal, numbered from 1 in the order
+/// they were made. Their answers can come in another order.
+#[derive(Debug, Default)]
+struct Requests {
+    /// How many were made, which is the last one's number.
+    made: u64,
+    /// How many are waited for.
+    waiting: u64,
+    /// The latest one the portal answered; 0 before any.
+    answered: u64,
+}
+
+impl Requests {
+    /// Counts one more request, and returns its number.
+    fn make(&mut self) -> u64 {
+        self.made += 1;
+        self.waiting += 1;
+        self.made
+    }
+
+    /// Whether the portal has been asked: it has answered, or may still.
+    fn asked(&self) -> bool {
+        self.waiting > 0 || self.answered > 0
+    }
 }
 
 impl DesktopBackground {
@@ -112,12 +150,19 @@ impl DesktopBackground {
             config_dir,
             autostart_dir,
             told: AtomicBool::new(false),
+            requests: Arc::default(),
+            bridge: OnceLock::new(),
         }
     }
 
     /// Asks the Background portal to let the app run with no window, and to
     /// start it at login or not; the first request may ask the member.
+    /// What it answers is kept, and the main thread told.
     fn request_background(&self, autostart: bool) {
+        let requests = Arc::clone(&self.requests);
+        let number = lock(&requests).make();
+        let config_dir = self.config_dir.clone();
+        let bridge = self.bridge.get().cloned();
         let reason = text::background_portal_reason(lang()).to_owned();
         self.runtime.spawn(async move {
             let request = BackgroundPortal::request()
@@ -127,15 +172,24 @@ impl DesktopBackground {
                 .dbus_activatable(false)
                 .send()
                 .await;
-            if let Err(error) = request.and_then(|request| request.response()) {
+            let answer = request.and_then(|request| request.response());
+            if let Err(error) = &answer {
                 eprintln!("district-ai: the Background portal refused: {error}");
             }
+            answered(
+                &config_dir,
+                bridge.as_ref(),
+                &requests,
+                number,
+                answer.map(|answer| answer.auto_start()),
+            );
         });
     }
 }
 
 impl Background for DesktopBackground {
     fn start(&self, bridge: UiBridge) {
+        self.bridge.set(bridge.clone()).ok();
         let tray = Tray {
             bridge,
             labels: TrayLabels::now(),
@@ -159,7 +213,13 @@ impl Background for DesktopBackground {
         if !self.sandboxed || self.told.swap(true, Ordering::Relaxed) {
             return;
         }
-        self.request_background(self.starts_at_login());
+        // Not again after the member's own request: asked now, this one would
+        // carry the setting from before that one's answer, and undo it. One that
+        // failed with no answer does not count.
+        let asked = lock(&self.requests).asked();
+        if !asked {
+            self.request_background(self.starts_at_login());
+        }
         let status = text::background_status(lang()).to_owned();
         self.runtime.spawn(async move {
             let set = async {
@@ -175,22 +235,70 @@ impl Background for DesktopBackground {
     }
 
     fn starts_at_login(&self) -> bool {
-        self.config_dir.join(START_AT_LOGIN_MARKER).exists()
+        if self.sandboxed {
+            self.config_dir.join(START_AT_LOGIN_MARKER).exists()
+        } else {
+            autostart_path(&self.autostart_dir).exists()
+        }
     }
 
     fn set_starts_at_login(&self, on: bool) {
-        let kept = mark(&self.config_dir, on);
-        let entry = if self.sandboxed {
+        if self.sandboxed {
             self.request_background(on);
-            Ok(())
         } else if on {
-            write_autostart(&self.autostart_dir)
+            report(write_autostart(&self.autostart_dir));
         } else {
-            remove_autostart(&self.autostart_dir)
-        };
-        if let Err(error) = kept.and(entry) {
-            eprintln!("district-ai: start at login could not be changed: {error}");
+            report(remove_autostart(&self.autostart_dir));
         }
+    }
+}
+
+/// Says that starting at login could not be changed, when it could not.
+fn report(changed: io::Result<()>) {
+    if let Err(error) = changed {
+        eprintln!("district-ai: start at login could not be changed: {error}");
+    }
+}
+
+/// The requests, whatever happened to a thread that held them.
+fn lock(requests: &Mutex<Requests>) -> std::sync::MutexGuard<'_, Requests> {
+    requests.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Keeps under `dir` what the portal answered to request `number`, whether the app now starts at
+/// login, and tells the main thread through `bridge`.
+///
+/// A member's no, or the permission taken away in the desktop's settings, is
+/// off: before xdg-desktop-portal 1.22 it removes the autostart entry whatever
+/// was asked. (1.22 leaves an entry from before the permission was taken away,
+/// and has no way to say so.) With no answer at all, or a failure to change the
+/// entry, the setting stays as it was. So does it when a later request was
+/// answered first.
+fn answered(
+    dir: &Path,
+    bridge: Option<&UiBridge>,
+    requests: &Mutex<Requests>,
+    number: u64,
+    answer: ashpd::Result<bool>,
+) {
+    let starts = match answer {
+        Ok(starts) => Some(starts),
+        Err(ashpd::Error::Response(ResponseError::Cancelled)) => Some(false),
+        Err(_) => None,
+    };
+    {
+        // Held while the file changes, so that two answers cannot cross.
+        let mut requests = lock(requests);
+        requests.waiting -= 1;
+        if let Some(starts) = starts
+            && number > requests.answered
+        {
+            requests.answered = number;
+            report(mark(dir, starts));
+        }
+    }
+    if let Some(bridge) = bridge {
+        bridge.start_at_login_answered();
     }
 }
 
@@ -228,10 +336,18 @@ pub(crate) fn autostart_entry() -> String {
     )
 }
 
-/// Writes [`autostart_entry`] under `dir`.
+/// Writes [`autostart_entry`] under `dir`, whole or not at all: an entry
+/// that is there says the app starts at login. It is written beside its place
+/// and moved there, so an entry already there stays if that fails.
 fn write_autostart(dir: &Path) -> io::Result<()> {
     std::fs::create_dir_all(dir)?;
-    std::fs::write(autostart_path(dir), autostart_entry())
+    let path = autostart_path(dir);
+    let part = path.with_extension("desktop.part");
+    std::fs::write(&part, autostart_entry())
+        .and_then(|()| std::fs::rename(&part, &path))
+        .inspect_err(|_| {
+            std::fs::remove_file(&part).ok();
+        })
 }
 
 /// Removes the autostart entry under `dir`.
@@ -400,5 +516,138 @@ mod tests {
         assert!(!background.starts_at_login());
         assert!(mark(&blocked, false).is_err(), "not a folder");
         std::fs::remove_file(&blocked).ok();
+    }
+
+    #[test]
+    fn the_setting_is_whether_the_entry_is_there() {
+        let config_dir = temp("kept-config");
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("a runtime");
+        // Only the autostart folder cannot be written: a file is in its place.
+        let blocked = temp("kept-blocked");
+        std::fs::write(&blocked, "").unwrap();
+        let background = DesktopBackground::new(
+            runtime.handle().clone(),
+            false,
+            config_dir.clone(),
+            blocked.clone(),
+        );
+        background.set_starts_at_login(true);
+        assert!(!background.starts_at_login(), "nothing was written");
+        // An entry that cannot be removed (a folder in its place) is still
+        // there after turning the setting off.
+        let autostart_dir = temp("kept-autostart");
+        std::fs::create_dir_all(autostart_path(&autostart_dir)).unwrap();
+        let background = DesktopBackground::new(
+            runtime.handle().clone(),
+            false,
+            config_dir.clone(),
+            autostart_dir.clone(),
+        );
+        background.set_starts_at_login(false);
+        assert!(background.starts_at_login(), "nothing was removed");
+        // Nor can it be replaced: it stays, and nothing is left beside it.
+        assert!(write_autostart(&autostart_dir).is_err());
+        assert!(background.starts_at_login(), "what was there stays");
+        assert_eq!(std::fs::read_dir(&autostart_dir).unwrap().count(), 1);
+        std::fs::remove_file(&blocked).ok();
+        std::fs::remove_dir_all(&config_dir).ok();
+        std::fs::remove_dir_all(&autostart_dir).ok();
+    }
+
+    #[test]
+    fn in_a_sandbox_the_setting_is_the_portals_last_answer() {
+        let config_dir = temp("portal-config");
+        let autostart_dir = temp("portal-autostart");
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("a runtime");
+        let background = DesktopBackground::new(
+            runtime.handle().clone(),
+            true,
+            config_dir.clone(),
+            autostart_dir.clone(),
+        );
+        assert!(!background.starts_at_login(), "off until turned on");
+        // Asking is not an answer. The runtime never runs, so nothing is
+        // asked of this machine's desktop either.
+        background.set_starts_at_login(true);
+        assert!(!background.starts_at_login());
+        let (sender, commands) = async_channel::unbounded();
+        let bridge = UiBridge::new(sender);
+        let refused = || Err(ashpd::Error::Response(ResponseError::Cancelled));
+        let failed = || Err(ashpd::Error::Response(ResponseError::Other));
+        // What the portal says after each answer, and whether it is then on.
+        for (answer, on) in [
+            (failed(), false),
+            (Ok(true), true),
+            (failed(), true),
+            (refused(), false),
+            (Ok(true), true),
+            (Ok(false), false),
+        ] {
+            let said = format!("{answer:?}");
+            let number = lock(&background.requests).make();
+            answered(
+                &config_dir,
+                Some(&bridge),
+                &background.requests,
+                number,
+                answer,
+            );
+            assert_eq!(background.starts_at_login(), on, "{said}");
+            let command = commands.try_recv().expect("the main thread is told");
+            assert_eq!(format!("{command:?}"), "StartAtLoginAnswered");
+        }
+        // With nobody to tell, it is kept all the same.
+        let requests = &background.requests;
+        let number = lock(requests).make();
+        answered(&config_dir, None, requests, number, Ok(true));
+        assert!(background.starts_at_login());
+        // Turned off and on again, with the answers in the other order: the
+        // later request's stands.
+        let off = lock(requests).make();
+        let on = lock(requests).make();
+        answered(&config_dir, None, requests, on, Ok(true));
+        answered(&config_dir, None, requests, off, Ok(false));
+        assert!(background.starts_at_login());
+        assert!(!autostart_dir.exists(), "the entry is the portal's");
+        std::fs::remove_dir_all(&config_dir).ok();
+    }
+
+    #[test]
+    fn closing_the_window_asks_unless_the_portal_was_asked() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("a runtime");
+        let failed = || Err(ashpd::Error::Response(ResponseError::Other));
+        // What came of the member's own request before the window closed, if
+        // there was one, and how many were made once it had. The runtime never
+        // runs, so nothing is asked of this machine's desktop.
+        for (own, made) in [
+            (None, 1),
+            (Some(None), 1),
+            (Some(Some(Ok(true))), 1),
+            (Some(Some(failed())), 2),
+        ] {
+            let said = format!("{own:?}");
+            let config_dir = temp("closed-config");
+            let background = DesktopBackground::new(
+                runtime.handle().clone(),
+                true,
+                config_dir.clone(),
+                temp("closed-autostart"),
+            );
+            if let Some(answer) = own {
+                background.set_starts_at_login(true);
+                if let Some(answer) = answer {
+                    answered(&config_dir, None, &background.requests, 1, answer);
+                }
+            }
+            background.backgrounded();
+            assert_eq!(lock(&background.requests).made, made, "{said}");
+            std::fs::remove_dir_all(&config_dir).ok();
+        }
     }
 }

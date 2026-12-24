@@ -64,37 +64,29 @@ pub(crate) fn row_subtitle(row: &BookingRow) -> String {
     }
 }
 
+/// What pressing one of a row's actions sends, for a booking's id and the time
+/// it is pressed at. A row stays on screen for as long as it reads the same,
+/// so the time is asked for at the press and never kept with the row.
+type RowAction = fn(String, SystemTime) -> BookingsEvent;
+
 /// The actions a row offers, each with its name and what pressing it sends,
 /// in the order they are drawn.
-pub(crate) fn row_actions(row: &BookingRow, now: SystemTime) -> Vec<(&'static str, Event)> {
-    let id = || row.id.clone();
-    let mut actions = Vec::new();
+pub(crate) fn row_actions(row: &BookingRow) -> Vec<(&'static str, RowAction)> {
+    let mut actions: Vec<(&'static str, RowAction)> = Vec::new();
     if row.can_cancel {
-        actions.push((
-            "booking-cancel",
-            list_event(BookingsEvent::OpenCancel {
-                booking_id: id(),
-                now,
-            }),
-        ));
+        actions.push(("booking-cancel", |booking_id, now| {
+            BookingsEvent::OpenCancel { booking_id, now }
+        }));
     }
     if row.can_reschedule {
-        actions.push((
-            "booking-reschedule",
-            list_event(BookingsEvent::OpenReschedule {
-                booking_id: id(),
-                now,
-            }),
-        ));
+        actions.push(("booking-reschedule", |booking_id, now| {
+            BookingsEvent::OpenReschedule { booking_id, now }
+        }));
     }
     if row.can_reassign {
-        actions.push((
-            "booking-reassign",
-            list_event(BookingsEvent::OpenReassign {
-                booking_id: id(),
-                now,
-            }),
-        ));
+        actions.push(("booking-reassign", |booking_id, now| {
+            BookingsEvent::OpenReassign { booking_id, now }
+        }));
     }
     actions
 }
@@ -393,7 +385,6 @@ impl BookingsPane {
             return;
         }
         parts.list.remove_all();
-        let now = SystemTime::now();
         for row in &rows {
             let action_row = adw::ActionRow::builder()
                 .use_markup(false)
@@ -408,7 +399,7 @@ impl BookingsPane {
             let id = row.id.clone();
             on_activate(&action_row, self, move || open_booking(&id));
             parts.list.append(&action_row);
-            let actions = row_actions(row, now);
+            let actions = row_actions(row);
             if actions.is_empty() {
                 continue;
             }
@@ -419,7 +410,7 @@ impl BookingsPane {
                 .margin_start(12)
                 .margin_end(12)
                 .build();
-            for (name, event) in actions {
+            for (name, action) in actions {
                 let button = gtk::Button::builder()
                     .label(action_label(name))
                     .css_classes(["flat"])
@@ -428,7 +419,10 @@ impl BookingsPane {
                 // The label says what it does; which booking it does it to
                 // is the row's time, said with it.
                 button.update_property(&[gtk::accessible::Property::Description(&row.when)]);
-                on_click(&button, self, move || event.clone());
+                let id = row.id.clone();
+                on_click(&button, self, move || {
+                    list_event(action(id.clone(), SystemTime::now()))
+                });
                 bar.append(&button);
             }
             let actions_row = gtk::ListBoxRow::builder()
@@ -520,12 +514,8 @@ mod tests {
 
     #[test]
     fn a_row_offers_what_the_core_allows_in_its_order() {
-        let now = UNIX_EPOCH + Duration::from_secs(1_789_390_800);
         let names = |row: &BookingRow| -> Vec<&str> {
-            row_actions(row, now)
-                .into_iter()
-                .map(|(name, _)| name)
-                .collect()
+            row_actions(row).into_iter().map(|(name, _)| name).collect()
         };
         assert!(names(&row(false, false, false)).is_empty());
         assert_eq!(
@@ -536,31 +526,37 @@ mod tests {
             names(&row(true, false, true)),
             ["booking-cancel", "booking-reassign"]
         );
-        let actions = row_actions(&row(true, true, true), now);
-        assert_eq!(
-            actions[0].1,
-            list_event(BookingsEvent::OpenCancel {
-                booking_id: "bk-1".to_owned(),
-                now
-            })
-        );
-        assert_eq!(
-            actions[1].1,
-            list_event(BookingsEvent::OpenReschedule {
-                booking_id: "bk-1".to_owned(),
-                now
-            })
-        );
-        assert_eq!(
-            actions[2].1,
-            list_event(BookingsEvent::OpenReassign {
-                booking_id: "bk-1".to_owned(),
-                now
-            })
-        );
         assert_eq!(action_label("booking-cancel"), "Cancel booking");
         assert_eq!(action_label("booking-reschedule"), "Move booking");
         assert_eq!(action_label("booking-reassign"), "Change host");
+    }
+
+    #[test]
+    fn an_action_sends_the_time_it_is_pressed_at() {
+        let actions = row_actions(&row(true, true, true));
+        // The same row, pressed now and again the next morning.
+        let evening = UNIX_EPOCH + Duration::from_secs(1_789_390_800);
+        for now in [evening, evening + Duration::from_secs(9 * 60 * 60)] {
+            let booking_id = "bk-1".to_owned();
+            let sent: Vec<_> = actions
+                .iter()
+                .map(|(_, action)| action(booking_id.clone(), now))
+                .collect();
+            assert_eq!(
+                sent,
+                [
+                    BookingsEvent::OpenCancel {
+                        booking_id: booking_id.clone(),
+                        now
+                    },
+                    BookingsEvent::OpenReschedule {
+                        booking_id: booking_id.clone(),
+                        now
+                    },
+                    BookingsEvent::OpenReassign { booking_id, now },
+                ]
+            );
+        }
     }
 
     #[test]
