@@ -1,11 +1,11 @@
 {
-  "signed_off_by": "Sean Dean, by approving this file's pull request, 2026-12-10. The 4 French strings changed since v3.4.0 (the 3.5.0 release notes) were reviewed by an AI agent.",
-  "release": "v3.5.0",
-  "commit": "ec829cacc1101d1092706d8fc5ae69bbb3339d77",
+  "signed_off_by": "Sean Dean, 2026-12-26: the 5 French strings changed since v3.5.0 (the 3.6.0 release notes).",
+  "release": "v3.6.0",
+  "commit": "4342449b20d94012ef00fba1a98752c0049bbdaa",
   "catalogs": [
     {
       "path": "crates/district-app/l10n/linux.toml",
-      "sha256": "29ba566e5ae7f5e7a769fecc896ebe938ca1436eb17b549dd2c14f06a33b4eb0"
+      "sha256": "57aae578750bd87bbfc812d7282eec43a3cf92ffcaee7073a0af0ea453b9228d"
     },
     {
       "path": "crates/district-app/l10n/scheduling.toml",
