@@ -14,8 +14,59 @@ CONTRIBUTING.md.
 
 ## [Unreleased]
 
-The detail of what 3.5.0 changes. The `[3.5.0]` section below is what the GitHub Release
-shows, so it stays short; these entries move under it once 3.5.0 is released.
+The detail of what 3.6.0 changes. The `[3.6.0]` section below is what the GitHub Release
+shows, so it stays short; these entries move under it once 3.6.0 is released.
+
+### Added
+
+- The setup wizard, in the app (Finish setting up on the overview opened the web page in
+  your browser), as on the iPhone: six steps for the business, the number, the receptionist,
+  what callers should know, the calls and going live, each saved as you go, with Back, Skip
+  and Finish later. Reading your website fills in the business and keeps its services and
+  questions as drafts for step 4. Steps done on the web (the number page, skills,
+  integrations) open your browser, and the wizard reads its state again when you come back.
+
+### Changed
+
+- district-core-rust 14.0.1, for the setup wizard. Calls are built on livekit 0.13.0 and this
+  repository's audio-only libwebrtc `a6e4448` build (`libwebrtc-a6e4448-audio-1`). Offline
+  reading stays off, as on 13.0.0, until the core lets the app ask when a screen shows saved
+  data (district-core-rust #145).
+- Booking, Developer: a new API key or webhook signing secret you copy is taken off the
+  clipboard after two minutes, as the two-step key and codes are, if nothing else was copied
+  since.
+
+### Fixed
+
+- Start at login shows what is in force. The switch stayed on when the autostart entry
+  could not be written, and off when it could not be removed. In the Flatpak it changed
+  before the desktop had answered; it now changes with the answer, and is off when the
+  desktop refuses (#165).
+- Booking pages, Bookings: Cancel booking, Move booking and Change host use the time you
+  press them. They used the time the list was drawn, so in a window left open overnight
+  Move booking opened on the day before (#167).
+
+## [3.6.0] - 2026-12-26
+
+District AI 3.6.0 brings the setup wizard to Linux.
+
+- Finish setting up opens the setup steps in the app: your business, your number, your
+  receptionist, what callers should know, how calls are answered, and going live. Each
+  step is saved as you go.
+- Start at login shows what is really in force, also when the desktop refuses it.
+- Bookings: Cancel booking, Move booking and Change host use the time at which you press
+  them, so a window left open overnight no longer opens on the day before.
+- An API key or webhook signing secret that you copy leaves the clipboard after two
+  minutes, unless you copied something else since.
+
+### New Contributors
+
+- @ImagineNotChetng made their first contribution in #156
+- @mahdi-taghi made their first contribution in #159
+
+## [3.5.0] - 2026-12-10
+
+Two-step verification and Delete account, in the app's account settings.
 
 ### Security
 
@@ -41,54 +92,10 @@ shows, so it stays short; these entries move under it once 3.5.0 is released.
   and what is kept, confirming it is you as for two-step verification, then your account's
   email address, typed. A refusal says whether anything was deleted. After the deletion this
   computer is signed out, and the sign-in screen says the account was deleted.
-- The setup wizard, in the app (Finish setting up on the overview opened the web page in
-  your browser), as on the iPhone: six steps for the business, the number, the receptionist,
-  what callers should know, the calls and going live, each saved as you go, with Back, Skip
-  and Finish later. Reading your website fills in the business and keeps its services and
-  questions as drafts for step 4. Steps done on the web (the number page, skills,
-  integrations) open your browser, and the wizard reads its state again when you come back.
 
 ### Changed
 
 - district-core-rust 13.0.0, for two-step verification and the account's deletion.
-- district-core-rust 14.0.1, for the setup wizard. Calls are built on livekit 0.13.0 and this
-  repository's audio-only libwebrtc `a6e4448` build (`libwebrtc-a6e4448-audio-1`). Offline
-  reading stays off, as on 13.0.0, until the core lets the app ask when a screen shows saved
-  data (district-core-rust #145).
-- Booking, Developer: a new API key or webhook signing secret you copy is taken off the
-  clipboard after two minutes, as the two-step key and codes are, if nothing else was copied
-  since.
-
-### Fixed
-
-- Start at login shows what is in force. The switch stayed on when the autostart entry
-  could not be written, and off when it could not be removed. In the Flatpak it changed
-  before the desktop had answered; it now changes with the answer, and is off when the
-  desktop refuses (#165).
-- Booking pages, Bookings: Cancel booking, Move booking and Change host use the time you
-  press them. They used the time the list was drawn, so in a window left open overnight
-  Move booking opened on the day before (#167).
-
-## [3.5.0] - 2026-12-10
-
-Two-step verification and Delete account, in the app's account settings.
-
-### Added
-
-- Two-step verification for your account. Turn it on with an authenticator app (the key
-  is shown as a QR code and as text, with Copy key and Open in an authenticator app), keep
-  the recovery codes it shows once, and see how many are left. You can turn it off after
-  confirming it is you.
-- Delete your account in the app. Delete account says what is deleted and what is kept.
-  Once you confirm it is you and type the account's email address, the account is deleted
-  and this computer is signed out.
-- Both start by confirming it is you: a fresh sign-in with Google, Microsoft or Apple in
-  your browser, or your password and, when two-step verification is on, its code.
-
-### Security
-
-- Updated libraries with security fixes: url 2.5.9 (RUSTSEC-2026-0592) and serde_json
-  1.0.157 (RUSTSEC-2026-0649 and RUSTSEC-2026-0650).
 
 ## [3.4.0] - 2026-11-15
 

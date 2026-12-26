@@ -4022,6 +4022,51 @@ pub fn metainfo_release_3_5_0_p(l: Locale) -> &'static str {
     }
 }
 
+/// `metainfo.release_3_6_0.li1`
+#[must_use]
+pub fn metainfo_release_3_6_0_li1(l: Locale) -> &'static str {
+    match l {
+        Locale::En => "Finish setting up opens the setup steps in the app: your business, your number, your receptionist, what callers should know, how calls are answered, and going live. Each step is saved as you go.",
+        Locale::FrCa => "«\u{00A0}Terminer la configuration\u{00A0}» ouvre les étapes de configuration dans l'application\u{00A0}: votre entreprise, votre numéro, votre réceptionniste, ce que les appelants doivent savoir, la façon de répondre aux appels et la mise en service. Chaque étape est enregistrée au fur et à mesure.",
+    }
+}
+
+/// `metainfo.release_3_6_0.li2`
+#[must_use]
+pub fn metainfo_release_3_6_0_li2(l: Locale) -> &'static str {
+    match l {
+        Locale::En => "Start at login shows what is really in force, also when the desktop refuses it.",
+        Locale::FrCa => "Le lancement à l'ouverture de session indique ce qui est réellement en vigueur, même quand le bureau le refuse.",
+    }
+}
+
+/// `metainfo.release_3_6_0.li3`
+#[must_use]
+pub fn metainfo_release_3_6_0_li3(l: Locale) -> &'static str {
+    match l {
+        Locale::En => "Bookings: Cancel booking, Move booking and Change host use the time at which you press them, so a window left open overnight no longer opens on the day before.",
+        Locale::FrCa => "Rendez-vous\u{00A0}: annuler, déplacer ou changer l'hôte se fait selon l'heure à laquelle vous appuyez sur le bouton. Une fenêtre laissée ouverte toute la nuit ne s'ouvre donc plus sur la veille.",
+    }
+}
+
+/// `metainfo.release_3_6_0.li4`
+#[must_use]
+pub fn metainfo_release_3_6_0_li4(l: Locale) -> &'static str {
+    match l {
+        Locale::En => "An API key or webhook signing secret that you copy leaves the clipboard after two minutes, unless you copied something else since.",
+        Locale::FrCa => "Une clé API ou un secret de signature que vous copiez quitte le presse-papiers après deux minutes, sauf si vous avez copié autre chose depuis.",
+    }
+}
+
+/// `metainfo.release_3_6_0.p`
+#[must_use]
+pub fn metainfo_release_3_6_0_p(l: Locale) -> &'static str {
+    match l {
+        Locale::En => "District AI 3.6.0 brings the setup wizard to Linux.",
+        Locale::FrCa => "District AI 3.6.0 apporte l'assistant de configuration à Linux.",
+    }
+}
+
 /// `metainfo.screenshot_caption.call`
 #[must_use]
 pub fn metainfo_screenshot_caption_call(l: Locale) -> &'static str {

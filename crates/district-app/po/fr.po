@@ -2531,6 +2531,36 @@ msgctxt "metainfo.release_3_5_0.p"
 msgid "Turn on two-step verification and delete your account, in the app."
 msgstr "Activez la vérification en deux étapes et supprimez votre compte, dans l'application."
 
+#. screen: metainfo; ctx: body; tier: T3
+#. The 3.6.0 release's notes in the AppStream metadata, as software centres show them.
+msgctxt "metainfo.release_3_6_0.li1"
+msgid "Finish setting up opens the setup steps in the app: your business, your number, your receptionist, what callers should know, how calls are answered, and going live. Each step is saved as you go."
+msgstr "« Terminer la configuration » ouvre les étapes de configuration dans l'application : votre entreprise, votre numéro, votre réceptionniste, ce que les appelants doivent savoir, la façon de répondre aux appels et la mise en service. Chaque étape est enregistrée au fur et à mesure."
+
+#. screen: metainfo; ctx: body; tier: T3
+#. The 3.6.0 release's notes in the AppStream metadata, as software centres show them.
+msgctxt "metainfo.release_3_6_0.li2"
+msgid "Start at login shows what is really in force, also when the desktop refuses it."
+msgstr "Le lancement à l'ouverture de session indique ce qui est réellement en vigueur, même quand le bureau le refuse."
+
+#. screen: metainfo; ctx: body; tier: T3
+#. The 3.6.0 release's notes in the AppStream metadata, as software centres show them.
+msgctxt "metainfo.release_3_6_0.li3"
+msgid "Bookings: Cancel booking, Move booking and Change host use the time at which you press them, so a window left open overnight no longer opens on the day before."
+msgstr "Rendez-vous : annuler, déplacer ou changer l'hôte se fait selon l'heure à laquelle vous appuyez sur le bouton. Une fenêtre laissée ouverte toute la nuit ne s'ouvre donc plus sur la veille."
+
+#. screen: metainfo; ctx: body; tier: T3
+#. The 3.6.0 release's notes in the AppStream metadata, as software centres show them.
+msgctxt "metainfo.release_3_6_0.li4"
+msgid "An API key or webhook signing secret that you copy leaves the clipboard after two minutes, unless you copied something else since."
+msgstr "Une clé API ou un secret de signature que vous copiez quitte le presse-papiers après deux minutes, sauf si vous avez copié autre chose depuis."
+
+#. screen: metainfo; ctx: body; tier: T3
+#. The 3.6.0 release's notes in the AppStream metadata, as software centres show them.
+msgctxt "metainfo.release_3_6_0.p"
+msgid "District AI 3.6.0 brings the setup wizard to Linux."
+msgstr "District AI 3.6.0 apporte l'assistant de configuration à Linux."
+
 #. screen: metainfo; ctx: label; tier: T3
 #. A screenshot's caption in the AppStream metadata.
 msgctxt "metainfo.screenshot_caption.call"
