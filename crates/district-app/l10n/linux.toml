@@ -3505,6 +3505,46 @@ screen = "metainfo"
 state = "reviewed"
 note = "The 3.5.0 release's notes in the AppStream metadata, as software centres show them."
 
+[metainfo.release_3_6_0.li1]
+en = "Finish setting up opens the setup steps in the app: your business, your number, your receptionist, what callers should know, how calls are answered, and going live. Each step is saved as you go."
+fr = "«\u00A0Terminer la configuration\u00A0» ouvre les étapes de configuration dans l'application\u00A0: votre entreprise, votre numéro, votre réceptionniste, ce que les appelants doivent savoir, la façon de répondre aux appels et la mise en service. Chaque étape est enregistrée au fur et à mesure."
+ctx = "body"
+screen = "metainfo"
+state = "reviewed"
+note = "The 3.6.0 release's notes in the AppStream metadata, as software centres show them."
+
+[metainfo.release_3_6_0.li2]
+en = "Start at login shows what is really in force, also when the desktop refuses it."
+fr = "Le lancement à l'ouverture de session indique ce qui est réellement en vigueur, même quand le bureau le refuse."
+ctx = "body"
+screen = "metainfo"
+state = "reviewed"
+note = "The 3.6.0 release's notes in the AppStream metadata, as software centres show them."
+
+[metainfo.release_3_6_0.li3]
+en = "Bookings: Cancel booking, Move booking and Change host use the time at which you press them, so a window left open overnight no longer opens on the day before."
+fr = "Rendez-vous\u00A0: annuler, déplacer ou changer l'hôte se fait selon l'heure à laquelle vous appuyez sur le bouton. Une fenêtre laissée ouverte toute la nuit ne s'ouvre donc plus sur la veille."
+ctx = "body"
+screen = "metainfo"
+state = "reviewed"
+note = "The 3.6.0 release's notes in the AppStream metadata, as software centres show them."
+
+[metainfo.release_3_6_0.li4]
+en = "An API key or webhook signing secret that you copy leaves the clipboard after two minutes, unless you copied something else since."
+fr = "Une clé API ou un secret de signature que vous copiez quitte le presse-papiers après deux minutes, sauf si vous avez copié autre chose depuis."
+ctx = "body"
+screen = "metainfo"
+state = "reviewed"
+note = "The 3.6.0 release's notes in the AppStream metadata, as software centres show them."
+
+[metainfo.release_3_6_0.p]
+en = "District AI 3.6.0 brings the setup wizard to Linux."
+fr = "District AI 3.6.0 apporte l'assistant de configuration à Linux."
+ctx = "body"
+screen = "metainfo"
+state = "reviewed"
+note = "The 3.6.0 release's notes in the AppStream metadata, as software centres show them."
+
 [metainfo.screenshot_caption.call]
 en = "A call placed from the desktop, with mute and hang up always in reach"
 fr = "Un appel passé depuis l'ordinateur, avec Couper le micro et Raccrocher toujours à portée de main"

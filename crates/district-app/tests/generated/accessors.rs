@@ -918,6 +918,16 @@ fn every_accessor_says_what_the_catalog_says() {
     assert_eq!(text::metainfo_release_3_5_0_li3(Locale::FrCa), "Dans les deux cas, vous confirmez d'abord votre identité\u{00A0}: une nouvelle connexion avec Google, Microsoft ou Apple dans votre navigateur, ou votre mot de passe et, si la vérification en deux étapes est activée, son code");
     assert_eq!(text::metainfo_release_3_5_0_p(Locale::En), "Turn on two-step verification and delete your account, in the app.");
     assert_eq!(text::metainfo_release_3_5_0_p(Locale::FrCa), "Activez la vérification en deux étapes et supprimez votre compte, dans l'application.");
+    assert_eq!(text::metainfo_release_3_6_0_li1(Locale::En), "Finish setting up opens the setup steps in the app: your business, your number, your receptionist, what callers should know, how calls are answered, and going live. Each step is saved as you go.");
+    assert_eq!(text::metainfo_release_3_6_0_li1(Locale::FrCa), "«\u{00A0}Terminer la configuration\u{00A0}» ouvre les étapes de configuration dans l'application\u{00A0}: votre entreprise, votre numéro, votre réceptionniste, ce que les appelants doivent savoir, la façon de répondre aux appels et la mise en service. Chaque étape est enregistrée au fur et à mesure.");
+    assert_eq!(text::metainfo_release_3_6_0_li2(Locale::En), "Start at login shows what is really in force, also when the desktop refuses it.");
+    assert_eq!(text::metainfo_release_3_6_0_li2(Locale::FrCa), "Le lancement à l'ouverture de session indique ce qui est réellement en vigueur, même quand le bureau le refuse.");
+    assert_eq!(text::metainfo_release_3_6_0_li3(Locale::En), "Bookings: Cancel booking, Move booking and Change host use the time at which you press them, so a window left open overnight no longer opens on the day before.");
+    assert_eq!(text::metainfo_release_3_6_0_li3(Locale::FrCa), "Rendez-vous\u{00A0}: annuler, déplacer ou changer l'hôte se fait selon l'heure à laquelle vous appuyez sur le bouton. Une fenêtre laissée ouverte toute la nuit ne s'ouvre donc plus sur la veille.");
+    assert_eq!(text::metainfo_release_3_6_0_li4(Locale::En), "An API key or webhook signing secret that you copy leaves the clipboard after two minutes, unless you copied something else since.");
+    assert_eq!(text::metainfo_release_3_6_0_li4(Locale::FrCa), "Une clé API ou un secret de signature que vous copiez quitte le presse-papiers après deux minutes, sauf si vous avez copié autre chose depuis.");
+    assert_eq!(text::metainfo_release_3_6_0_p(Locale::En), "District AI 3.6.0 brings the setup wizard to Linux.");
+    assert_eq!(text::metainfo_release_3_6_0_p(Locale::FrCa), "District AI 3.6.0 apporte l'assistant de configuration à Linux.");
     assert_eq!(text::metainfo_screenshot_caption_call(Locale::En), "A call placed from the desktop, with mute and hang up always in reach");
     assert_eq!(text::metainfo_screenshot_caption_call(Locale::FrCa), "Un appel passé depuis l'ordinateur, avec Couper le micro et Raccrocher toujours à portée de main");
     assert_eq!(text::metainfo_screenshot_caption_call_log(Locale::En), "The call log, with each call's summary and transcript");

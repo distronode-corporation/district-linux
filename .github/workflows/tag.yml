@@ -25,7 +25,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: The version to tag, as in Cargo.toml (3.5.0, no v)
+        description: The version to tag, as in Cargo.toml (3.6.0, no v)
         required: true
         type: string
       summary:
