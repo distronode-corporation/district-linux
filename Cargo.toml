@@ -14,8 +14,8 @@ version = "3.6.0"
 edition = "2024"
 # NOT 1.85, WHICH IS WHAT EDITION 2024 ALONE WOULD IMPLY. The floor is the highest
 # `rust_version` any crate in the resolved dependency graph declares, and today that
-# is 1.92: gtk4 0.11, the gtk-rs 0.22 crates under it (glib, gio, pango and the
-# rest) and oo7 0.6 all declare it. Re-derive it after any Cargo.lock change rather
+# is 1.95, which oo7 0.7 declares; gtk4 0.11 and the gtk-rs 0.22 crates under it
+# (glib, gio, pango and the rest) declare 1.92. Re-derive it after any Cargo.lock change rather
 # than trusting this comment:
 #
 #   cargo metadata --format-version 1 --locked | python3 -c 'import json,sys; m=json.load(sys.stdin); ws=set(m["workspace_members"]); print(max((tuple(map(int, p["rust_version"].split("."))), p["name"]) for p in m["packages"] if p["id"] not in ws and p.get("rust_version")))'
@@ -26,7 +26,7 @@ edition = "2024"
 # this number, so the floor moves only when a manifest change forces it, and the
 # `msrv` job in .github/workflows/ci.yml, which compiles the workspace at exactly
 # this version, is what fails when it does.
-rust-version = "1.92"
+rust-version = "1.95"
 license = "Apache-2.0"
 repository = "https://github.com/distronode-corporation/district-linux"
 authors = ["Distronode Corporation"]
@@ -80,12 +80,12 @@ futures-util = { version = "0.3.34", default-features = false }
 # secret portal instead. Features are spelled out rather than inherited from
 # `default`, so a change of upstream defaults cannot swap in another async runtime
 # or OpenSSL.
-oo7 = { version = "0.6.0", default-features = false, features = ["tokio", "native_crypto"] }
+oo7 = { version = "0.7.3", default-features = false, features = ["tokio", "native_crypto"] }
 # The system bus, for logind's sleep signal and its delay inhibitor, named
 # directly because the app talks to logind itself. zbus 6 gates the client API
-# behind `proxy` (`Proxy`, `SignalStream`); oo7 0.6 (and the ashpd 0.13 it uses) and
-# ksni still use zbus 5, so both majors are in the tree until they move.
-zbus = { version = "6.0.0", default-features = false, features = ["tokio", "proxy"] }
+# behind `proxy` (`Proxy`, `SignalStream`). oo7, ashpd and ksni use zbus 6 too, so
+# one zbus is in the tree. 6.9.0 is the first without RUSTSEC-2026-0724.
+zbus = { version = "6.9.0", default-features = false, features = ["tokio", "proxy"] }
 # GTK 4.14 and libadwaita 1.5 are the floor because they are what Ubuntu 24.04
 # ships, and Debian 13 ships newer. Raising either feature raises the oldest
 # distribution the .deb can install on.

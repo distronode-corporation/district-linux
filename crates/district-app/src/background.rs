@@ -397,7 +397,7 @@ impl ksni::Tray for Tray {
         format!("{APP_ID}-symbolic")
     }
 
-    fn activate(&mut self, _x: i32, _y: i32) {
+    fn activate(&mut self, _x: i32, _y: i32, _xdg_token: Option<String>) {
         self.bridge.present_window();
     }
 
@@ -406,13 +406,13 @@ impl ksni::Tray for Tray {
         vec![
             StandardItem {
                 label: self.labels.open.clone(),
-                activate: Box::new(|tray: &mut Self| tray.bridge.present_window()),
+                activate: Box::new(|tray: &mut Self, _| tray.bridge.present_window()),
                 ..Default::default()
             }
             .into(),
             StandardItem {
                 label: self.labels.quit.clone(),
-                activate: Box::new(|tray: &mut Self| tray.bridge.quit()),
+                activate: Box::new(|tray: &mut Self, _| tray.bridge.quit()),
                 ..Default::default()
             }
             .into(),
@@ -421,7 +421,7 @@ impl ksni::Tray for Tray {
 
     /// No tray to show the icon in (stock GNOME): the item stays on the bus,
     /// and appears if a watcher starts later (the AppIndicator extension).
-    fn watcher_offline(&self, _reason: ksni::OfflineReason) -> bool {
+    fn tray_unavailable(&self, _reason: ksni::Error) -> bool {
         true
     }
 }

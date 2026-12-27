@@ -17,6 +17,13 @@ CONTRIBUTING.md.
 The detail of what 3.6.0 changes. The `[3.6.0]` section below is what the GitHub Release
 shows, so it stays short; these entries move under it once 3.6.0 is released.
 
+### Security
+
+- zbus 6.9.0, the only zbus left in the app, for RUSTSEC-2026-0724 (a D-Bus message with a
+  header field zbus does not know could cut the app off from the bus). ksni 0.4.0, oo7 0.7.3
+  and ashpd 0.14.3 come with it, so zbus 5 and the unmaintained zvariant and zbus_names
+  crates are gone.
+
 ### Added
 
 - The setup wizard, in the app (Finish setting up on the overview opened the web page in
@@ -28,6 +35,7 @@ shows, so it stays short; these entries move under it once 3.6.0 is released.
 
 ### Changed
 
+- Building from source needs Rust 1.95 or newer (was 1.92), which oo7 0.7 asks for.
 - district-core-rust 14.0.1, for the setup wizard. Calls are built on livekit 0.13.0 and this
   repository's audio-only libwebrtc `a6e4448` build (`libwebrtc-a6e4448-audio-1`). Offline
   reading stays off, as on 13.0.0, until the core lets the app ask when a screen shows saved
