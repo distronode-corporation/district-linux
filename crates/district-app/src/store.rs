@@ -121,15 +121,12 @@ mod tests {
     #[tokio::test]
     async fn the_keyring_keeps_the_session_the_marker_and_the_outbox() {
         let dir = tempfile::tempdir().unwrap();
-        let file = oo7::file::UnlockedKeyring::load(
+        let keyring = oo7::Keyring::sandboxed_with_path(
             dir.path().join("test.keyring"),
             oo7::Secret::random().unwrap(),
         )
         .await
         .unwrap();
-        let keyring = oo7::Keyring::File(std::sync::Arc::new(tokio::sync::RwLock::new(Some(
-            oo7::file::Keyring::Unlocked(file),
-        ))));
         let marker = district_host::RefreshMarkerFile::new(dir.path().join("state"));
         let store = AppStore::Keyring(Oo7SessionStore::with_keyring(keyring, marker));
         keeps_the_session_the_marker_and_the_outbox(&store, "rt-keyring").await;
