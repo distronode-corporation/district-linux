@@ -289,11 +289,8 @@ pub fn kind_of(error: &oo7::Error) -> StoreErrorKind {
     use oo7::dbus::{Error as Bus, ServiceError};
     use oo7::file::Error as File;
     match error {
-        oo7::Error::File(File::Locked)
-        | oo7::Error::DBus(Bus::Dismissed | Bus::Service(ServiceError::IsLocked(_))) => {
-            StoreErrorKind::Locked
-        }
-        oo7::Error::File(
+        oo7::Error::File(error) => match &**error {
+            File::Locked => StoreErrorKind::Locked,
             File::FileHeaderMismatch(_)
             | File::VersionMismatch(_)
             | File::NoData
@@ -305,10 +302,14 @@ pub fn kind_of(error: &oo7::Error) -> StoreErrorKind {
             | File::Utf8(_)
             | File::AlgorithmMismatch(_)
             | File::IncorrectSecret
-            | File::PartiallyCorruptedKeyring { .. },
-        ) => StoreErrorKind::Corrupt,
-        oo7::Error::File(File::Io(_) | File::TargetFileChanged(_)) => StoreErrorKind::Io,
-        _ => StoreErrorKind::Unavailable,
+            | File::PartiallyCorruptedKeyring { .. } => StoreErrorKind::Corrupt,
+            File::Io(_) | File::TargetFileChanged(_) => StoreErrorKind::Io,
+            _ => StoreErrorKind::Unavailable,
+        },
+        oo7::Error::DBus(Bus::Dismissed | Bus::Service(ServiceError::IsLocked(_))) => {
+            StoreErrorKind::Locked
+        }
+        oo7::Error::DBus(_) => StoreErrorKind::Unavailable,
     }
 }
 
@@ -333,15 +334,19 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let marker = RefreshMarkerFile::new(dir.path());
         // A keyring that lives in memory only, standing in for a live one.
-        let file = oo7::file::UnlockedKeyring::temporary(Secret::random().unwrap())
+        let secret = Secret::random().unwrap();
+        let file = oo7::file::UnlockedKeyring::temporary(secret.clone())
             .await
             .unwrap();
-        let keyring = Keyring::File(Arc::new(tokio::sync::RwLock::new(Some(
-            oo7::file::Keyring::Unlocked(file),
-        ))));
+        let keyring = Keyring::File(
+            Arc::new(tokio::sync::RwLock::new(Some(
+                oo7::file::Keyring::Unlocked(file),
+            ))),
+            secret,
+        );
 
         let store = Oo7SessionStore::connected(Ok(keyring), marker.clone()).unwrap();
-        assert!(matches!(store.keyring(), Keyring::File(_)));
+        assert!(matches!(store.keyring(), Keyring::File(..)));
 
         let refused = Err(oo7::Error::DBus(oo7::dbus::Error::Deleted));
         let error = Oo7SessionStore::connected(refused, marker).unwrap_err();

@@ -36,16 +36,11 @@ const APP: (&str, &str) = (ATTRIBUTE_APPLICATION, "com.distronode.DistrictAI");
 /// `state/` beside it.
 async fn store() -> (TempDir, Oo7SessionStore) {
     let dir = tempfile::tempdir().unwrap();
-    let file = oo7::file::UnlockedKeyring::load(
-        dir.path().join("test.keyring"),
-        Secret::random().unwrap(),
-    )
-    .await
-    .unwrap();
-    // The variant oo7 itself builds inside a sandbox.
-    let keyring = Keyring::File(Arc::new(tokio::sync::RwLock::new(Some(
-        oo7::file::Keyring::Unlocked(file),
-    ))));
+    // What oo7 itself opens inside a sandbox, with a random key for the portal's.
+    let keyring =
+        Keyring::sandboxed_with_path(dir.path().join("test.keyring"), Secret::random().unwrap())
+            .await
+            .unwrap();
     let marker = RefreshMarkerFile::new(dir.path().join("state"));
     (dir, Oo7SessionStore::with_keyring(keyring, marker))
 }
@@ -330,28 +325,28 @@ fn oo7_failures_map_to_what_they_mean_for_the_session() {
     use oo7::dbus::{Error as Bus, ServiceError};
     use oo7::file::Error as File;
     let cases = [
-        (oo7::Error::File(File::Locked), StoreErrorKind::Locked),
+        (oo7::Error::from(File::Locked), StoreErrorKind::Locked),
         (oo7::Error::DBus(Bus::Dismissed), StoreErrorKind::Locked),
         (
             oo7::Error::DBus(Bus::Service(ServiceError::IsLocked("x".into()))),
             StoreErrorKind::Locked,
         ),
-        (oo7::Error::File(File::MacError), StoreErrorKind::Corrupt),
+        (oo7::Error::from(File::MacError), StoreErrorKind::Corrupt),
         (
-            oo7::Error::File(File::IncorrectSecret),
+            oo7::Error::from(File::IncorrectSecret),
             StoreErrorKind::Corrupt,
         ),
-        (oo7::Error::File(File::NoData), StoreErrorKind::Corrupt),
+        (oo7::Error::from(File::NoData), StoreErrorKind::Corrupt),
         (
-            oo7::Error::File(File::Io(io::Error::other("disk"))),
+            oo7::Error::from(File::Io(io::Error::other("disk"))),
             StoreErrorKind::Io,
         ),
         (
-            oo7::Error::File(File::TargetFileChanged("x".into())),
+            oo7::Error::from(File::TargetFileChanged("x".into())),
             StoreErrorKind::Io,
         ),
         (
-            oo7::Error::File(File::NoDataDir),
+            oo7::Error::from(File::NoDataDir),
             StoreErrorKind::Unavailable,
         ),
         (oo7::Error::DBus(Bus::Deleted), StoreErrorKind::Unavailable),

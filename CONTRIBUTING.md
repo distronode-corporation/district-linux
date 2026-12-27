@@ -66,7 +66,7 @@ moves through them, and where state lives.
 
 ## Setup
 
-You need Rust 1.92 or newer (via [rustup](https://rustup.rs);
+You need Rust 1.95 or newer (via [rustup](https://rustup.rs);
 `rust-toolchain.toml` pins the stable channel with rustfmt and clippy) and, to
 build the app itself, the packages under "Build from source" in
 [README.md](README.md). Python 3.11 or newer runs the scripts.

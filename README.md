@@ -204,7 +204,7 @@ which `--delete-data` removes.
 
 ## Build from source
 
-Requirements: Rust 1.92 or newer (via [rustup](https://rustup.rs); the repository
+Requirements: Rust 1.95 or newer (via [rustup](https://rustup.rs); the repository
 pins the stable channel) and the GTK 4 and libadwaita development files.
 
 **Ubuntu 24.04 or newer, Debian 13 or newer:**
