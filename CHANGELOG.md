@@ -19,10 +19,12 @@ shows, so it stays short; these entries move under it once 3.6.0 is released.
 
 ### Security
 
-- zbus 6.9.0, the only zbus left in the app, for RUSTSEC-2026-0724 (a D-Bus message with a
-  header field zbus does not know could cut the app off from the bus). ksni 0.4.0, oo7 0.7.3
+- zbus 6.12.0, the only zbus left in the app, for RUSTSEC-2026-0724 (a D-Bus message with a
+  header field zbus does not know could cut the app off from the bus) and RUSTSEC-2026-0752
+  (a deadlock could stop a D-Bus service from answering). ksni 0.4.0, oo7 0.7.3
   and ashpd 0.14.3 come with it, so zbus 5 and the unmaintained zvariant and zbus_names
   crates are gone.
+- zgvariant 2.1.0, for RUSTSEC-2026-0751 (untrusted data could use up memory or end the process).
 
 ### Added
 

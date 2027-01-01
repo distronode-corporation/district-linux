@@ -84,8 +84,8 @@ oo7 = { version = "0.7.3", default-features = false, features = ["tokio", "nativ
 # The system bus, for logind's sleep signal and its delay inhibitor, named
 # directly because the app talks to logind itself. zbus 6 gates the client API
 # behind `proxy` (`Proxy`, `SignalStream`). oo7, ashpd and ksni use zbus 6 too, so
-# one zbus is in the tree. 6.9.0 is the first without RUSTSEC-2026-0724.
-zbus = { version = "6.9.0", default-features = false, features = ["tokio", "proxy"] }
+# one zbus is in the tree. 6.12.0 is the first without RUSTSEC-2026-0752.
+zbus = { version = "6.12.0", default-features = false, features = ["tokio", "proxy"] }
 # GTK 4.14 and libadwaita 1.5 are the floor because they are what Ubuntu 24.04
 # ships, and Debian 13 ships newer. Raising either feature raises the oldest
 # distribution the .deb can install on.
