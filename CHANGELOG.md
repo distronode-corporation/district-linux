@@ -24,6 +24,7 @@ shows, so it stays short; these entries move under it once 3.6.0 is released.
   (a deadlock could stop a D-Bus service from answering). ksni 0.4.0, oo7 0.7.3
   and ashpd 0.14.3 come with it, so zbus 5 and the unmaintained zvariant and zbus_names
   crates are gone.
+- zgvariant 2.1.0, for RUSTSEC-2026-0751 (untrusted data could use up memory or end the process).
 
 ### Added
 
